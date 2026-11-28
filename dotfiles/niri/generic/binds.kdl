@@ -1,6 +1,4 @@
 binds {
-    Mod+N { spawn "footclient" "chora" "open" "note"; }
-    Mod+Shift+N { spawn "footclient" "--title" "notes" "chora" "open" "note"; }
     Mod+X { spawn-sh "$HOME/flake-rei/scripts/OCR_select_area.sh"; }
 
     Mod+B { toggle-window-floating; }
