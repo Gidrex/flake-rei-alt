@@ -8,10 +8,6 @@
 }:
 let
   sharedSkills = import ../../../agents/skills.nix { inherit pkgs; };
-  sharedContext = import ../../../agents/context.nix {
-    inherit pkgs;
-    extra = builtins.readFile ./AGENTS.md;
-  };
 in
 {
   programs.claude-code = {
@@ -61,7 +57,8 @@ in
       ];
     };
 
-    context = "${sharedContext}";
+    # Inline text: HM writes a store-path string verbatim as the file body.
+    context = builtins.readFile ../../../agents/AGENTS.md + builtins.readFile ./AGENTS.md;
     skills = sharedSkills;
     # /fableplan: Fable plans, Opus/Sonnet/Haiku subagents execute by difficulty.
     commands.fableplan = ./commands/fableplan.md;

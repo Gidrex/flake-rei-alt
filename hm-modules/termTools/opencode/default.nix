@@ -6,10 +6,6 @@
 }:
 let
   sharedSkills = import ../../../agents/skills.nix { inherit pkgs; };
-  sharedContext = import ../../../agents/context.nix {
-    inherit pkgs;
-    extra = builtins.readFile ./AGENTS.md;
-  };
 in
 {
   imports = [ ./plugins ];
@@ -33,7 +29,8 @@ in
     ];
 
     # AGENTS.md auto-loaded by every session
-    context = "${sharedContext}";
+    # Inline text: HM writes a store-path string verbatim as the file body.
+    context = builtins.readFile ../../../agents/AGENTS.md + builtins.readFile ./AGENTS.md;
 
     # Skills on demand via `skill` tool
     skills = sharedSkills // {
