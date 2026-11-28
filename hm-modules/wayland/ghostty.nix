@@ -1,4 +1,4 @@
-# Ghostty mirrors foot.nix; enabled per machine (tigerlake), font size set there.
+# Ghostty mirrors foot.nix; enabled per machine (icelake, tigerlake), font size set there.
 {
   pkgs,
   lib,
