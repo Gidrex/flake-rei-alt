@@ -28,3 +28,12 @@ if not hm
     echo "  git -C $flake reset --soft HEAD~1; and git -C $flake restore -SW flake.lock" >&2
     return 1
 end
+
+# Same check as HM's checkExistingGpuDrivers activation, but offer to run the setup instead of only printing it.
+set -l gpu_setup (readlink -f ~/.nix-profile/bin/non-nixos-gpu-setup)
+test -n "$gpu_setup"; or return 0
+set -l want (string split ' ' <(path dirname $gpu_setup)/../lib/tmpfiles.d/non-nixos-gpu.conf)[-1]
+if test "$want" != "$(readlink /run/opengl-driver)"
+    read -l -P "hmu: GPU drivers need an update, run 'sudo $gpu_setup'? [y/N] " answer
+    string match -qi y -- $answer; and sudo $gpu_setup
+end
