@@ -33,6 +33,8 @@ window-rule {
 window-rule {
     open-on-output "DP-2"
     match app-id="Tabletop Simulator.x86_64"
+    // Proton Wine-Wayland sets the exe name as app-id, not steam_app_*
+    match app-id=r#"(?i)^corekeeper(\.exe)?$"#
     open-fullscreen true
     default-column-width { proportion 1.0; }
 }
