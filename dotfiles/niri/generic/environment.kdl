@@ -1,5 +1,7 @@
 environment {
     GTK_CSD "0"
+    // Let GTK use the Home Manager theme instead of inherited login overrides.
+    GTK_THEME null
     QT_WAYLAND_DISABLE_WINDOWDECORATION "1"
     ELECTRON_OZONE_PLATFORM_HINT "auto"
 
