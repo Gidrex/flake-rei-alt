@@ -38,6 +38,7 @@
     ./wayland/kitty.nix
 
     ./themes/catppuccin
+    ./themes/gtk.nix
     ./themes/qt.nix
   ];
 }

@@ -12,7 +12,8 @@ environment {
     GSK_RENDERER "ngl"
     WORDCRAFT_WAYLAND "1"
 
-    QT_QPA_PLATFORMTHEME "gtk3"
+    // Both qt5ct and qt6ct accept this platform theme name.
+    QT_QPA_PLATFORMTHEME "qt5ct"
     QT_STYLE_OVERRIDE "kvantum"
 
 
