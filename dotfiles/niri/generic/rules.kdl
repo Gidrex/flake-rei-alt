@@ -138,6 +138,14 @@ window-rule {
 }
 
 window-rule {
+    match app-id="^gamescope$"
+    open-on-workspace "3"
+    open-fullscreen true
+    default-column-width { proportion 1.0; }
+    default-window-height { proportion 1.0; }
+}
+
+window-rule {
     match app-id="Hermes"
     match app-id="com.nousresearch.hermes"
     open-on-workspace "4"
