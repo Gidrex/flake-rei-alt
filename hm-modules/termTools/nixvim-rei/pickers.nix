@@ -35,6 +35,15 @@ in
       };
       snacks = {
         enable = true;
+        # shortcut: upstream fits images to the full window width, gutter included, so wide mermaid renders lose
+        # their right edge; drop once snacks subtracts textoff in placement.lua.
+        package = pkgs.vimPlugins.snacks-nvim.overrideAttrs (old: {
+          postPatch = (old.postPatch or "") + ''
+            substituteInPlace lua/snacks/image/placement.lua --replace-fail \
+              'math.min(width, vim.api.nvim_win_get_width(win))' \
+              'math.min(width, vim.api.nvim_win_get_width(win) - vim.fn.getwininfo(win)[1].textoff)'
+          '';
+        });
         settings = {
           picker = {
             enabled = true;

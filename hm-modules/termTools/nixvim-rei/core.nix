@@ -20,6 +20,8 @@ in
 
       # Pin source to silence the follows warning.
       nixpkgs.source = inputs.nixpkgs;
+      # shortcut: nixvim main still reports 26.11 while nixos-unstable is 27.05; drop once nixvim bumps its release.
+      version.enableNixpkgsReleaseCheck = false;
 
       # Lazy engine for pickers.nix triggers.
       plugins.lz-n.enable = true;
