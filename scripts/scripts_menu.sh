@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# TUI panel for background daemons (niri Mod+O). Status is live on every open.
+# TUI panel for background daemons and one-shot actions (niri Mod+O).
 # Add a daemon:  1 entry in DAEMONS + label_/is_on_/start_/stop_ functions (copy phone_audio).
-# Add an action (one-shot): 1 entry in ACTIONS + label_/run_ functions (copy lightstrip_wallpaper).
+# Add a backlight action (one-shot): 1 entry in BACKLIGHT_ACTIONS + label_/run_ functions.
 set -euo pipefail
 . "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/lib/log.sh"
 
@@ -9,7 +9,7 @@ RUNTIME="${XDG_RUNTIME_DIR:-/tmp}/daemons"
 PIDFILE="$RUNTIME/scrcpy-audio.pid"
 
 DAEMONS=(phone_audio float_sticky)
-ACTIONS=(lightstrip_wallpaper)
+BACKLIGHT_ACTIONS=(lightstrip_static lightstrip_wallpaper lightstrip_off)
 
 label_phone_audio() { echo "Phone audio (scrcpy)"; }
 is_on_phone_audio() { ([ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null) || pgrep -f "scrcpy .*--audio-source" >/dev/null; }
@@ -49,7 +49,34 @@ stop_float_sticky() {
   notify-send "Float sticky" "OFF"
 }
 
-label_lightstrip_wallpaper() { echo "Light-strip: paint LEDs from wallpaper (DP-2)"; }
+label_lightstrip_static() { echo "Set a static color"; }
+run_lightstrip_static() {
+  local hex result
+  command -v yad >/dev/null || {
+    notify-send "light-strip" "Color picker (yad) not found"
+    return 1
+  }
+  hex=$(yad --color --mode=hex --init-color='#ffffff' --title="Light-strip color") || {
+    result=$?
+    case "$result" in
+      1|252) return 0 ;; # Cancel or Esc/window close
+      *) notify-send "light-strip" "Color picker failed"; return "$result" ;;
+    esac
+  }
+  [[ $hex =~ ^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$ ]] || {
+    notify-send "light-strip" "Invalid color: $hex"
+    return 1
+  }
+  light-strip static "$((16#${hex:1:2}))" "$((16#${hex:3:2}))" "$((16#${hex:5:2}))" &&
+    notify-send "light-strip" "Color set: ${hex:0:7}" || notify-send "light-strip" "failed"
+}
+
+label_lightstrip_off() { echo "Turn off"; }
+run_lightstrip_off() {
+  light-strip off && notify-send "light-strip" "OFF" || notify-send "light-strip" "failed"
+}
+
+label_lightstrip_wallpaper() { echo "Paint LEDs from wallpaper (DP-2)"; }
 run_lightstrip_wallpaper() {
   local wall
   wall=$(noctalia msg wallpaper-get DP-2 2>/dev/null) || {
@@ -79,7 +106,12 @@ status)
   ;;
 picklist) # id|display lines for tv --source-command
   for d in "${DAEMONS[@]}"; do echo "$d|$(status_line "$d")"; done
-  for a in "${ACTIONS[@]}"; do echo "$a|▷ $(label_"$a") [oneshot]"; done
+  if [ "${2:-}" = collapsed ]; then
+    echo "backlight|▸ Backlight managment"
+  else
+    echo "backlight|▾ Backlight managment"
+    for a in "${BACKLIGHT_ACTIONS[@]}"; do echo "$a|  ▷ $(label_"$a") [oneshot]"; done
+  fi
   exit 0
   ;;
 toggle)
@@ -88,7 +120,7 @@ toggle)
   ;;
 "") ;;
 *)
-  error "usage: scripts_menu.sh [status|picklist|toggle <id>]"
+  error "usage: scripts_menu.sh [status|picklist [collapsed]|toggle <id>]"
   exit 1
   ;;
 esac
@@ -98,10 +130,18 @@ command -v tv >/dev/null || {
   exit 1
 }
 SCRIPT="${BASH_SOURCE[0]}"
+backlight=expanded
 while true; do
-  pick=$(tv --source-command "\"$SCRIPT\" picklist" --source-display '{split:|:1}' --source-output '{split:|:0}' --no-sort --no-preview --no-remote --input-prompt "daemons (Enter=toggle/run, Esc=close) > ") || exit 0
-  [ -z "$pick" ] && exit 0
-  # toggle/run failures must not kill the panel (set -e): swallow, reloop.
-  for a in "${ACTIONS[@]}"; do if [ "$pick" = "$a" ]; then "run_$pick" || true; fi; done
-  for d in "${DAEMONS[@]}"; do if [ "$pick" = "$d" ]; then toggle "$pick" || true; fi; done
+  pick=$(tv --source-command "\"$SCRIPT\" picklist $backlight" --source-display '{split:|:1}' --source-output '{split:|:0}' --no-sort --no-preview --no-remote --input-prompt "Scripts (Esc=close) > ") || exit 0
+  case "$pick" in
+    "") exit 0 ;;
+    backlight)
+      if [ "$backlight" = expanded ]; then backlight=collapsed; else backlight=expanded; fi
+      ;;
+    *)
+      # Keep the panel open if an action or daemon command fails.
+      for a in "${BACKLIGHT_ACTIONS[@]}"; do if [ "$pick" = "$a" ]; then "run_$a" || true; fi; done
+      for d in "${DAEMONS[@]}"; do if [ "$pick" = "$d" ]; then toggle "$d" || true; fi; done
+      ;;
+  esac
 done
