@@ -97,4 +97,14 @@ binds {
     Mod+F7 { spawn "niri" "msg" "action" "focus-column" "7"; }
     Mod+F8 { spawn "niri" "msg" "action" "focus-column" "8"; }
     Mod+F9 { spawn "niri" "msg" "action" "focus-column" "9"; }
+
+    Mod+Alt+1 { spawn "niri" "msg" "action" "focus-column" "1"; }
+    Mod+Alt+2 { spawn "niri" "msg" "action" "focus-column" "2"; }
+    Mod+Alt+3 { spawn "niri" "msg" "action" "focus-column" "3"; }
+    Mod+Alt+4 { spawn "niri" "msg" "action" "focus-column" "4"; }
+    Mod+Alt+5 { spawn "niri" "msg" "action" "focus-column" "5"; }
+    Mod+Alt+6 { spawn "niri" "msg" "action" "focus-column" "6"; }
+    Mod+Alt+7 { spawn "niri" "msg" "action" "focus-column" "7"; }
+    Mod+Alt+8 { spawn "niri" "msg" "action" "focus-column" "8"; }
+    Mod+Alt+9 { spawn "niri" "msg" "action" "focus-column" "9"; }
 }
