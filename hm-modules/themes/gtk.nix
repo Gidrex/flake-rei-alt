@@ -19,13 +19,12 @@
       name = "Orchis-Dark";
       package = pkgs.orchis-theme.overrideAttrs (old: {
         nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.python3 ];
+        postPatch = (old.postPatch or "") + ''
+          # The installer uses which, which is absent in the Nix build sandbox.
+          substituteInPlace core.sh --replace-fail 'which sassc' 'command -v sassc'
+        '';
         postInstall = (old.postInstall or "") + ''
-          python3 ${./orchis-palette.py} $out/share/themes/Orchis-Dark
-          for css in $out/share/themes/Orchis-Dark/gtk-4.0/gtk.css $out/share/themes/Orchis-Dark/gtk-4.0/gtk-dark.css; do
-            if [ -f "$css" ]; then
-              substituteInPlace "$css" --replace-fail '#2C2C2C' '#1e1e2e' --replace-fail '#3281EA' '#b4befe' --replace-fail '#dfdfdf' '#cdd6f4'
-            fi
-          done
+          python3 ${./orchis-palette.py} "$out/share/themes/Orchis-Dark"
         '';
       });
     };

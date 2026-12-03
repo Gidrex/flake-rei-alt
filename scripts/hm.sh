@@ -17,7 +17,10 @@ set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)"
 FLAKE_DIR="$(dirname -- "$SCRIPT_DIR")"
 
+# Give each switch a fresh suffix so existing backups can be kept.
+backup_extension="backup.$(date -u +%Y%m%dT%H%M%S.%NZ)"
+
 # NOTE: --impure is required: identity.nix filters sessionPath with
 # builtins.pathExists (/home/...), which is always false under pure eval,
 # silently dropping the entire PATH (see generations <=353 with no PATH export).
-exec home-manager switch --impure --flake "$FLAKE_DIR#$FLAKE_MACHINE" -b backup "$@"
+exec home-manager switch --impure --flake "$FLAKE_DIR#$FLAKE_MACHINE" -b "$backup_extension" "$@"
