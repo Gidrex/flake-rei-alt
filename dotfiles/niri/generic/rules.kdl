@@ -119,6 +119,14 @@ window-rule {
     open-floating false
 }
 
+window-rule {
+    match app-id=r#"^org\.gnome\."#
+    opacity 0.98
+    open-floating false
+    default-window-height { proportion 0.5; }
+    default-column-width { proportion 0.25; }
+}
+
 // Per workspace config
 window-rule {
     match app-id=".*zen"
