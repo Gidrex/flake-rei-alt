@@ -6,13 +6,13 @@
 {
   programs.opencode.settings = {
     # Server-side plugins only; TUI panels are in tui.plugin above.
-    plugin = [
+    plugins = [
       "@dietrichgebert/ponytail"
       # Google OAuth via Antigravity proxy. Auth data is managed manually via
       # `opencode auth login` (the plugin updates tokens in the accounts file
       # in place); nothing agy-related is rendered from sops.
       # Temporarily disabled.
-      # "opencode-antigravity-auth@latest"
+      "opencode-antigravity-auth@latest"
     ];
   };
 }
