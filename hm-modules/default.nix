@@ -16,6 +16,7 @@
     ./sound/pipewire.nix
 
     ./termTools/claude-code
+    ./termTools/codex
     # ./termTools/crush
     ./termTools/fish
     ./termTools/helix

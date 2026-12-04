@@ -46,7 +46,7 @@
 - Git: follow the `git-task-flow` skill (task branch: commit/push freely; `main`: only on the user's
   approval; never force-push). A repo's own `AGENTS.md` overrides it.
 
-## Skill Router (load on demand via `skill` tool)
+## Skill Router (load on demand)
 
 | Task | Skill |
 |---|---|

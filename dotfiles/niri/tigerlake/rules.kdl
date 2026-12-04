@@ -67,7 +67,8 @@ window-rule {
 
 // window-rule {
 //     match app-id="foot" is-active=true
-//     opacity 0.99
+//     match app-id="com.mitchellh.ghostty" is-active=true
+//     opacity 0.94
 // }
 
 window-rule {

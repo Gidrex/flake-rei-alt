@@ -3,7 +3,8 @@
 # Add a daemon:  1 entry in DAEMONS + label_/is_on_/start_/stop_ functions (copy phone_audio).
 # Add a backlight action (one-shot): 1 entry in BACKLIGHT_ACTIONS + label_/run_ functions.
 set -euo pipefail
-. "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/lib/log.sh"
+SCRIPT_DIR=$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")
+. "$SCRIPT_DIR/lib/log.sh"
 
 RUNTIME="${XDG_RUNTIME_DIR:-/tmp}/daemons"
 PIDFILE="$RUNTIME/scrcpy-audio.pid"
@@ -50,25 +51,40 @@ stop_float_sticky() {
 }
 
 label_lightstrip_static() { echo "Set a static color"; }
+save_lightstrip_color() (
+  local color_file=$1 hex=$2 temp
+  mkdir -p -- "${color_file%/*}" && temp=$(mktemp -- "$color_file.XXXXXX") || return 1
+  trap 'rm -f -- "$temp"' EXIT
+  printf '%s\n' "$hex" >"$temp" && mv -fT -- "$temp" "$color_file"
+)
+
 run_lightstrip_static() {
-  local hex result
-  command -v yad >/dev/null || {
-    notify-send "light-strip" "Color picker (yad) not found"
+  local color_file="${XDG_STATE_HOME:-$HOME/.local/state}/scripts-menu/light-strip-color"
+  local initial='#ffffff' hex
+  if [ -f "$color_file" ]; then
+    IFS= read -r initial <"$color_file" || true
+    [[ $initial =~ ^#[0-9a-fA-F]{6}$ ]] || initial='#ffffff'
+  fi
+  # Keep the host's GTK libraries and introspection data on the same ABI.
+  hex=$(env -u GI_TYPELIB_PATH -u GIO_EXTRA_MODULES /usr/bin/python3 "$SCRIPT_DIR/light-strip-color.py" "$initial") || {
+    notify-send "light-strip" "Color picker failed"
     return 1
   }
-  hex=$(yad --color --mode=hex --init-color='#ffffff' --title="Light-strip color") || {
-    result=$?
-    case "$result" in
-      1|252) return 0 ;; # Cancel or Esc/window close
-      *) notify-send "light-strip" "Color picker failed"; return "$result" ;;
-    esac
-  }
-  [[ $hex =~ ^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$ ]] || {
+  [ -n "$hex" ] || return 0
+  [[ $hex =~ ^#[0-9a-fA-F]{6}$ ]] || {
     notify-send "light-strip" "Invalid color: $hex"
     return 1
   }
-  light-strip static "$((16#${hex:1:2}))" "$((16#${hex:3:2}))" "$((16#${hex:5:2}))" &&
-    notify-send "light-strip" "Color set: ${hex:0:7}" || notify-send "light-strip" "failed"
+  if light-strip static "$((16#${hex:1:2}))" "$((16#${hex:3:2}))" "$((16#${hex:5:2}))"; then
+    if save_lightstrip_color "$color_file" "$hex"; then
+      notify-send "light-strip" "Color set: $hex"
+    else
+      notify-send "light-strip" "Color set: $hex (could not save)"
+    fi
+  else
+    notify-send "light-strip" "failed"
+    return 1
+  fi
 }
 
 label_lightstrip_off() { echo "Turn off"; }
@@ -107,9 +123,9 @@ status)
 picklist) # id|display lines for tv --source-command
   for d in "${DAEMONS[@]}"; do echo "$d|$(status_line "$d")"; done
   if [ "${2:-}" = collapsed ]; then
-    echo "backlight|▸ Backlight managment"
+    echo "backlight|▸ Monitor backlight managment"
   else
-    echo "backlight|▾ Backlight managment"
+    echo "backlight|▾ Monitor backlight managment"
     for a in "${BACKLIGHT_ACTIONS[@]}"; do echo "$a|  ▷ $(label_"$a") [oneshot]"; done
   fi
   exit 0
