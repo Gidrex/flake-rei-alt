@@ -2,6 +2,7 @@
 {
   user = {
     name = "gidrex";
+    uid = 1000;
     displayName = "Gidrex";
     fullName = "Alexander";
     mail = "Desench@proton.me";
