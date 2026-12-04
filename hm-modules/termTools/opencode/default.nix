@@ -89,7 +89,7 @@ in
       };
     };
     settings = {
-      model = "opencode-go/muse-spark-1.3-contributor";
+      model = "minimax/MiniMax-M4";
       autoupdate = false; # Self-update off: nix owns the binary.
       lsp = false; # Disabled upstream in v2 (no servers run); use lint/typecheck instead.
       # CHORA storage is agent-readable only through the `chora` CLI (see
@@ -123,6 +123,20 @@ in
             # Temporarily disabled.
             # "vercel" = "vercel_gateway_api_key";
           };
+      # minimax's messages package builds no effort variants from the catalog;
+      # `effort` is what it forwards as output_config.effort (API default: max).
+      providers.minimax.models."MiniMax-M4".variants =
+        map
+          (id: {
+            inherit id;
+            settings.effort = id;
+          })
+          [
+            "low"
+            "medium"
+            "high"
+            "xhigh"
+          ];
     };
   };
 }
