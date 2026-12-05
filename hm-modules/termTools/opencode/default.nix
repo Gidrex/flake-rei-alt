@@ -92,6 +92,8 @@ in
       model = "minimax/MiniMax-M4";
       autoupdate = false; # Self-update off: nix owns the binary.
       lsp = false; # Disabled upstream in v2 (no servers run); use lint/typecheck instead.
+      # Keep the provider prompt cache alive while you pause between prompts.
+      warming = true;
       # CHORA storage is agent-readable only through the `chora` CLI (see
       # skills/chora); direct file tools stay denied so --max-access cannot
       # be bypassed and index-first navigation is enforced. The chora config
