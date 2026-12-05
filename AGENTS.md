@@ -76,3 +76,5 @@ Agent steering (how to task the agent + skills): `.agents/README.md`.
 - Neovim config lives in `hm-modules/termTools/nixvim-rei/`; the wrapper `nixvim-rei.nix` imports the direct
   `nixvim` input and sets `programs.nixvim-rei.enable = true`. Lua + `.luarc.json` (`undefined-global`
   disabled — Neovim provides those globals, not a bug) live there too. Update `doc/binds.md` with keybind changes.
+
+@RTK.md

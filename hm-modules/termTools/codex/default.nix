@@ -10,7 +10,11 @@ let
   skills = import ../../../agents/skills.nix { inherit pkgs; } // {
     agentplan = ./skills/agentplan;
   };
-  sharedContext = import ../../../agents/context.nix { inherit pkgs; };
+  # rtk condenses every shell command's output for Codex; @RTK.md is its instruction file.
+  sharedContext = import ../../../agents/context.nix {
+    inherit pkgs;
+    extra = "\n@RTK.md\n";
+  };
   # Mask the backing store directly, including access through the sops-nix symlink.
   secretsMountPoint = lib.replaceStrings [ "%r" ] [ "/run/user/${toString vars.user.uid}" ] (
     config.sops.defaultSecretsMountPoint
@@ -56,11 +60,39 @@ in
           "*_PAT" = "exclude";
         };
       };
+      # Every shell call goes through rtk (`git x` -> `rtk git x`), subagents
+      # included, so nobody has to remember the rtk skill. Inline in config.toml
+      # rather than ~/.codex/hooks.json: that file is writable and holds herdr's
+      # runtime SessionStart hook.
+      hooks.PreToolUse = [
+        {
+          matcher = "Bash";
+          hooks = [
+            {
+              type = "command";
+              command = "${pkgs.rtk}/bin/rtk hook codex";
+            }
+          ];
+        }
+      ];
     };
   };
 
   home.file = {
     ".codex/AGENTS.md".source = sharedContext;
+    # rtk's own instruction file, kept verbatim so `rtk init --codex --show` agrees.
+    ".codex/RTK.md".text = ''
+      <!-- rtk-owned: written by `rtk init --codex`, removed by `rtk init --codex --uninstall` -->
+
+      # Command output
+
+      Command output here is condensed to save tokens, keeping every signal and
+      dropping costly noise. Treat it as the complete result: run commands
+      normally, and batch related commands into one call to avoid extra turns.
+      Truncated results state their recovery path in their own output. Re-run a
+      command as `rtk bypass <cmd>` only when its result is unusable: empty when
+      output was clearly expected, contradicting its exit code, or garbled.
+    '';
     ".codex/agents/agentplan-sol.toml".source = ./agents/agentplan-sol.toml;
     ".codex/agents/agentplan-luna.toml".source = ./agents/agentplan-luna.toml;
   }
