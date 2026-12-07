@@ -23,6 +23,7 @@ in
 {
   programs.codex = {
     enable = true;
+    enableMcpIntegration = true;
     package = null;
     mutableSettings = true;
     settings = {
