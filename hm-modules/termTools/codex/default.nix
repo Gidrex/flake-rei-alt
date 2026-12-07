@@ -21,6 +21,14 @@ let
   );
 in
 {
+  sops.templates."codex.env" = {
+    path = "${config.home.homeDirectory}/.codex/.env";
+    mode = "0400";
+    content = ''
+      SOBES_API_TOKEN=${config.sops.placeholder.sobes_api_token}
+    '';
+  };
+
   programs.codex = {
     enable = true;
     enableMcpIntegration = true;
@@ -53,12 +61,17 @@ in
           };
         };
       };
+      mcp_servers.sobes = {
+        url = "https://backend.sobes.tech/mcp";
+        bearer_token_env_var = "SOBES_API_TOKEN";
+      };
       shell_environment_policy = {
         ignore_default_excludes = false;
         experimental_use_profile = false;
         filters = {
           "*PASSWORD*" = "exclude";
           "*_PAT" = "exclude";
+          SOBES_API_TOKEN = "exclude";
         };
       };
       # Every shell call goes through rtk (`git x` -> `rtk git x`), subagents

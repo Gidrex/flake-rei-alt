@@ -5,6 +5,7 @@ let
     "opencode_api_key"
     "openrouter_api_key"
     "deepseek_api_key"
+    "sobes_api_token"
     "vercel_gateway_api_key"
     "searx_secret_key"
     "telegram_api_id"

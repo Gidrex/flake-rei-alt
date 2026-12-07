@@ -11,6 +11,7 @@ telegram_api_hash: ENC[AES256_GCM,data:XxyCgaDKviVXNkWr7zR4RB5xQfIR4dPZPcRmzX970
 telegram_session_string: ENC[AES256_GCM,data:ah6mS5GEo1miZamV0yUOh8O1BU1LRVqxqTscJ02kva/993wjX+0ExMbGAmIOlCI0cywqsc4WdWA5NF4wUxDePsd9csoxKKG50wpwU8zF+tFySkOtI5NsocsdY1QDkArLT1G5iyqbP5kGV47EIRYnRSCCclgpFxMm5h2pDVs08muOV0UhGVfQZqt4UDoCqUuU0lyGmo2CcTWzjmmcZCjG9myga/B0kq2PNsJOIjXWNuKjcLwExhLtG68NZXI/6KZ/ZwZ53I1PcVJuKCJ9JKRizt1uNEwWAgqPAgDuhYIgeJrIaMa95uFttpDLkxLk+4BSH9taFNHRNokwDKsd0IK8iiRJ3fSFBcW9zxzzSHNlLE7uZ03cOlmHUOvYdFTiUy4n9j3OFhLLec8plORRkTq9FsLjNGsU7eFTTFfIg+nVhQTA9dgfau4Cj5nucj9N64Rubno02tRISG3on+i1Af4xOzY=,iv:VFVgMBskRmrQY5fDSBjPcON016HaKdF7sN4JghY1sB8=,tag:Ld80D7QJIUpoKeGT3DiwEA==,type:str]
 #ENC[AES256_GCM,data:0jCT32tgb28DdhhV,iv:s+azGUN3Xa7UpPxEUalo85eLJiL2LdUwAsP4CO/2JUs=,tag:AyYp5qOkIbFfGFFmrE6cHg==,type:comment]
 #ENC[AES256_GCM,data:QF6kze5u/GsZdr4wmw==,iv:A3WSG+BiKTRsoNKQJE4gEGblKYVnVCfFc3QS98HjUHg=,tag:r5lltGyBHNuEo1Z8TAyCtA==,type:comment]
+sobes_api_token: ENC[AES256_GCM,data:tdmmF82R1Pl0xARpWJuTLfXnDbFOcCXBo4BYqNl4cb8ijZOpHm2uzlvkmuOy77jtRh6oguI=,iv:qEzKd6849fPZpxdgGJGLJSAdzCC/eDKqOM57z6xb7VI=,tag:n+JtcPCz4JG5zThZk1OaTA==,type:str]
 sops:
     age:
         - enc: |
@@ -22,7 +23,7 @@ sops:
             YUek+sjh6vlpXV+d2ZpMKxabmUgLmovelJdXE0OXWt6ZPXQah5yU1w==
             -----END AGE ENCRYPTED FILE-----
           recipient: age1h8xssn2p4tjjgp5ac99m6cy0elgss7mkzpp8j9s5antj69geev9s7pkac4
-    lastmodified: "2026-12-02T02:45:15Z"
-    mac: ENC[AES256_GCM,data:citRLGWlBRZ8nlmloNUYl/Egpa10zbT+hAQuKELUatefVfpA3MmmpiH15UEo/cRx8EB+ibv5UYGCUuHkQ3k2YwVZWt9yESpgfF/v0Jadpyq3veTMimV5ZF/j1TXW2VbFUDmHFRFt/SX4pNpEROKsrXgF44JJF/ukF8kdfTDNjXc=,iv:SvqimNzvGcqe80189pxPMCGg2alItAJpcE8w0oRSy5Q=,tag:6/cMI0Sxl4cK+eIsJ5rZFQ==,type:str]
+    lastmodified: "2026-12-07T13:56:01Z"
+    mac: ENC[AES256_GCM,data:pYLEZDA9eWKIDglfDTJd+mI7kohmfsDbrZXkkAiztiWiQKJ3YgT7PTHIwNnIM0gR7O99W9dD1wW//MDbgPlUUWFw1g6BUajceoIZR16FNmXoZPb+7nXQV7g3eGV1IAPfqkPM5y5xJpSl0yXOST5CVLx3vlcijyQ8FZj9j7ZRcZQ=,iv:qiv7wyA+1T13xFy9ycB1QoefqBtQXcCguRm73dxqEFU=,tag:gOt8MTL/IiGoR5+5RGSRCg==,type:str]
     unencrypted_suffix: _unencrypted
     version: 3.13.3
