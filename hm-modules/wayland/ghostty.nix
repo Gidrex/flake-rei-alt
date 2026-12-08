@@ -12,6 +12,8 @@ in
   programs.ghostty.settings = {
     command = mkIf config.programs.fish.enable "${pkgs.fish}/bin/fish";
     font-family = "GeistMono Nerd Font Mono";
+    title = "Ghostty";
+    bell-features = "no-title";
     window-padding-x = 0;
     window-padding-y = 0;
     window-decoration = "none";
