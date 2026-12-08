@@ -37,6 +37,7 @@
     ./wayland/foot.nix
     ./wayland/ghostty.nix
     ./wayland/kitty.nix
+    ./wayland/oom-protection.nix
 
     ./themes/catppuccin
     ./themes/gtk.nix

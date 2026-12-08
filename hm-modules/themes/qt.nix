@@ -19,24 +19,6 @@ let
   };
 in
 {
-  xdg.desktopEntries."com.ayugram.desktop" = {
-    name = "AyuGram Desktop";
-    icon = "com.ayugram.desktop";
-    exec = "env -u GTK_THEME QT_QPA_PLATFORMTHEME=qt5ct QT_STYLE_OVERRIDE=kvantum QT_PLUGIN_PATH=${config.systemd.user.sessionVariables.QT_PLUGIN_PATH} /usr/bin/AyuGram -- %U";
-    terminal = false;
-    categories = [
-      "Network"
-      "InstantMessaging"
-      "Qt"
-    ];
-    mimeType = [
-      "x-scheme-handler/tg"
-      "x-scheme-handler/tonsite"
-    ];
-    # D-Bus activation would bypass the environment specified in Exec.
-    settings.DBusActivatable = "false";
-  };
-
   # Inherit the theme and Qt platform settings even when a distro desktop file
   # or D-Bus activation starts AyuGram instead of the Home Manager launcher.
   home.sessionVariables = {
