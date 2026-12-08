@@ -3,7 +3,6 @@
   config,
   lib,
   pkgs,
-  vars,
   ...
 }:
 let
@@ -15,10 +14,6 @@ let
     inherit pkgs;
     extra = "\n@RTK.md\n";
   };
-  # Mask the backing store directly, including access through the sops-nix symlink.
-  secretsMountPoint = lib.replaceStrings [ "%r" ] [ "/run/user/${toString vars.user.uid}" ] (
-    config.sops.defaultSecretsMountPoint
-  );
 in
 {
   sops.templates."codex.env" = {
@@ -36,31 +31,7 @@ in
     mutableSettings = true;
     settings = {
       approval_policy = "never";
-      default_permissions = "local-without-secrets";
-      permissions.local-without-secrets = {
-        network.enabled = true;
-        filesystem = {
-          ":root" = "read";
-          "${config.home.homeDirectory}" = "write";
-          ":tmpdir" = "write";
-          ":slash_tmp" = "write";
-          "/var/tmp" = "write";
-          "${secretsMountPoint}" = "deny";
-          "${config.sops.age.keyFile}" = "deny";
-          "~/.ssh" = "deny";
-          "~/.gnupg" = "deny";
-          "~/.netrc" = "deny";
-          "~/.git-credentials" = "deny";
-          "~/.codex/auth.json" = "deny";
-          "${config.xdg.configHome}/gh/hosts.yml" = "deny";
-          glob_scan_max_depth = 4;
-          ":workspace_roots" = {
-            "." = "write";
-            "**/.env" = "deny";
-            "**/.env.*" = "deny";
-          };
-        };
-      };
+      default_permissions = ":danger-full-access";
       mcp_servers.sobes = {
         url = "https://backend.sobes.tech/mcp";
         bearer_token_env_var = "SOBES_API_TOKEN";
