@@ -7,6 +7,14 @@ window-rule {
     default-column-width { proportion 0.25; }
 }
 
+// Let the chat wallpaper meet the desktop wallpaper without a shadow at the seam.
+window-rule {
+    match app-id=r#"^com\.ayugram\.desktop$"#
+    shadow {
+        off
+    }
+}
+
 window-rule {
     open-on-output "DP-2"
     match app-id=r#".*prismlauncher.*"#
