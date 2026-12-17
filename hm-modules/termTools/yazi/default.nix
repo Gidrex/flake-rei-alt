@@ -29,6 +29,7 @@ in
 
     # Plugins init
     plugins = {
+      undo-trash = ./undo-trash.yazi;
       inherit (pkgs.yaziPlugins)
         chmod
         # full-border
@@ -98,6 +99,7 @@ in
     };
 
     initLua = ''
+      require("undo-trash"):setup()
       require("relative-motions"):setup({
         show_numbers = "relative_absolute",
         show_motion = true

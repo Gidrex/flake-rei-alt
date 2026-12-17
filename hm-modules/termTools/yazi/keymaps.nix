@@ -33,10 +33,7 @@ in
     (mkBind [ "e" "d" ] "shell --orphan -- drag %s" "Drag & Drop selected files")
     (mkBind [ "e" "g" ] "shell --block -- glow -t %s" "Open file with glow")
 
-    # Native Trash VFS: g t opens the bin, O (open --interactive) restores/empties.
-    # boydaihungst/restore.yazi is deprecated upstream and broken with trash-cli 0.26
-    # (trash-restore rejects home-trash absolute Paths), so u just opens the bin.
-    (mkBind [ "u" ] "plugin trash" "Open trash bin (restore with O)")
+    (mkBind [ "u" ] "plugin undo-trash" "Undo last trash operation")
     (mkBind [ "c" "m" ] "plugin chmod" "Chmod on selected files")
     (mkBind [ "c" "u" ] "shell -- ${copy-uri-list}" "Copy selected files to clipboard (paste as files)")
     # O stays free for `open --interactive` (trash restore UI); custom opener lives on e o.
