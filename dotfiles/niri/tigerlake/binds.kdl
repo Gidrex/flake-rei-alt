@@ -2,9 +2,7 @@ binds {
 	// Mod+P { spawn-sh "$HOME/flake-rei/scripts/power-menu.sh"; }
   //    Mod+D { spawn "wofi" "--config $HOME/flake-rei/dotfiles/wofi/tigerlake_config" "--style $HOME/flake-rei/dotfiles/wofi/style.css" "--show drun"; }
     Mod+V { spawn-sh "$HOME/flake-rei/scripts/cliphist-wofi-img | wl-copy -n"; }
-
-    
-    Mod+D { spawn-sh "noctalia msg panel-toggle launcher"; }
+    Mod+D repeat=false { spawn-sh "exec \"$HOME/Projects/a3/bin/arbor\" --gui"; }
     Mod+P { spawn-sh "noctalia msg panel-toggle session"; }
     // Ghostty instead of footclient (no foot server on tigerlake); overrides generic/binds.kdl.
     Mod+T { spawn "ghostty"; }
