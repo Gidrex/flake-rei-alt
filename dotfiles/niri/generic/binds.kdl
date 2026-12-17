@@ -1,4 +1,5 @@
 binds {
+    Mod+O { spawn-sh "$HOME/flake-rei/scripts/scripts_menu.sh launch"; }
     Mod+X { spawn-sh "$HOME/flake-rei/scripts/OCR_select_area.sh"; }
 
     Mod+B { toggle-window-floating; }

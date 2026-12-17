@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # TUI panel for background daemons and one-shot actions (niri Mod+O).
-# Add a daemon:  1 entry in DAEMONS + label_/is_on_/start_/stop_ functions (copy phone_audio).
+# Add a daemon: shortcut in DAEMONS + label_/is_on_/start_/stop_ functions (copy phone_audio).
 # Add a backlight action (one-shot): 1 entry in BACKLIGHT_ACTIONS + label_/run_ functions.
 set -euo pipefail
 SCRIPT_DIR=$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")
@@ -9,8 +9,32 @@ SCRIPT_DIR=$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")
 RUNTIME="${XDG_RUNTIME_DIR:-/tmp}/daemons"
 PIDFILE="$RUNTIME/scrcpy-audio.pid"
 
-DAEMONS=(phone_audio float_sticky)
+declare -A DAEMONS=([p]=phone_audio [f]=float_sticky)
 BACKLIGHT_ACTIONS=(lightstrip_static lightstrip_wallpaper lightstrip_off)
+CAST_ACTIONS=(cast_window cast_pick cast_monitor cast_clear cast_stop)
+
+declare -A disabled=()
+check_module() {
+  local key=$1 title=$2 cmd
+  shift 2
+  for cmd; do
+    if ! command -v "$cmd" >/dev/null; then
+      disabled[$key]="$title · $cmd"
+      return
+    fi
+  done
+}
+
+check_module p "Phone audio" scrcpy adb setsid pgrep pkill notify-send
+check_module f "Float sticky" niri-float-sticky setsid pgrep pkill notify-send
+check_module b "Monitor backlight" light-strip noctalia /usr/bin/python3 notify-send
+check_module s "Niri screencast" niri jq notify-send
+
+label_cast_window() { echo "Share current window"; }
+label_cast_pick() { echo "Pick window with mouse"; }
+label_cast_monitor() { echo "Share current monitor"; }
+label_cast_clear() { echo "Hide stream content"; }
+label_cast_stop() { echo "Stop screencast"; }
 
 label_phone_audio() { echo "Phone audio (scrcpy)"; }
 is_on_phone_audio() { ([ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null) || pgrep -f "scrcpy .*--audio-source" >/dev/null; }
@@ -115,49 +139,192 @@ toggle() { # $1 = id
   if "is_on_$1"; then "stop_$1"; else "start_$1"; fi
 }
 
+group_rows() {
+  local key=$1 id=$2 title=$3 state=$4 action i=1
+  shift 4
+  if [ "$state" = collapsed ]; then
+    echo "$id|[$key] ▸ $title"
+    return
+  fi
+  echo "$id|[$key] ▾ $title"
+  for action; do
+    echo "$action|    [$i] $(label_"$action")"
+    ((i++))
+  done
+}
+
+picklist() {
+  local key
+  for key in p f; do
+    [[ -z ${disabled[$key]:-} ]] || continue
+    echo "${DAEMONS[$key]}|[$key] $(status_line "${DAEMONS[$key]}")"
+  done
+  if [[ -z ${disabled[b]:-} ]]; then
+    group_rows b backlight "Monitor backlight" "${1:-}" "${BACKLIGHT_ACTIONS[@]}"
+  fi
+  if [[ -z ${disabled[s]:-} ]]; then
+    group_rows s cast "Niri screencast" "${2:-}" "${CAST_ACTIONS[@]}"
+  fi
+}
+
+draw_disabled() {
+  ((${#disabled[@]})) || return 0
+  local height key
+  read -r height _ < <(stty size 2>/dev/null) || height=0
+  # Reserve the bottom rows without overwriting the menu in a short terminal.
+  if ((height - ${#disabled[@]} > $1)); then
+    printf '\033[%d;1H' "$((height - ${#disabled[@]}))"
+  else
+    printf '\n\n'
+  fi
+  printf '\033[35m  Disabled modules'
+  for key in p f b s; do
+    [[ -n ${disabled[$key]:-} ]] || continue
+    printf '\n    %s' "${disabled[$key]}"
+  done
+  printf '\033[0m'
+}
+
+draw_menu() {
+  local id row section="" style rows line=4 indent shortcut label
+  local hotkey=$'\033[1;32m' reset=$'\033[0m'
+  rows=$(picklist)
+  printf '\033[H\033[2J\n  \033[1mScripts\033[0m\n\n'
+  while IFS='|' read -r id row; do
+    [[ -n $id ]] || continue
+    if [[ $id == backlight || $id == cast ]]; then
+      if ((line > 4)); then
+        printf '\n'
+        ((line++))
+      fi
+      section=$id
+    fi
+    read -r shortcut label <<<"$row"
+    if [[ $row == ' '* ]]; then
+      indent='    '
+      style=39
+    else
+      indent=''
+      style=34
+    fi
+    if [[ -n $group ]]; then
+      if [[ $section == "$group" ]]; then
+        style='1;36'
+      else
+        style="2;$style"
+      fi
+    fi
+    printf '  %s%s%s%s \033[%sm%s%s\n' "$indent" "$hotkey" "$shortcut" "$reset" "$style" "$label" "$reset"
+    ((line++))
+  done <<<"$rows"
+  if [[ -n $group ]]; then
+    printf '\n  %s1–%d%s  Select    %sEsc%s  Back' "$hotkey" "${#actions[@]}" "$reset" "$hotkey" "$reset"
+    ((line += 2))
+  elif [[ -z $rows ]]; then
+    printf '\n  %sEsc%s  Close' "$hotkey" "$reset"
+    ((line += 2))
+  fi
+  draw_disabled "$line"
+}
+
 case "${1:-}" in
+launch)
+  # Capture focus before Ghostty takes it.
+  window=""
+  if [[ -z ${disabled[s]:-} ]]; then
+    window=$(niri msg -j focused-window | jq -r '.id // empty')
+  fi
+  exec ghostty --title=scripts -e "$SCRIPT_DIR/scripts_menu.sh" menu "$window"
+  ;;
+menu) window=${2:-} ;;
+pick-window)
+  window=$(niri msg -j pick-window | jq -r '.id // empty')
+  [ -n "$window" ] || exit 0
+  exec niri msg action set-dynamic-cast-window --id "$window"
+  ;;
 status)
-  for d in "${DAEMONS[@]}"; do status_line "$d"; done
+  for key in p f; do
+    [[ -z ${disabled[$key]:-} ]] || continue
+    status_line "${DAEMONS[$key]}"
+  done
   exit 0
   ;;
-picklist) # id|display lines for tv --source-command
-  for d in "${DAEMONS[@]}"; do echo "$d|$(status_line "$d")"; done
-  if [ "${2:-}" = collapsed ]; then
-    echo "backlight|▸ Monitor backlight managment"
-  else
-    echo "backlight|▾ Monitor backlight managment"
-    for a in "${BACKLIGHT_ACTIONS[@]}"; do echo "$a|  ▷ $(label_"$a") [oneshot]"; done
-  fi
+picklist)
+  picklist "${2:-}" "${3:-}"
   exit 0
   ;;
 toggle)
   toggle "${2:?usage: scripts_menu.sh toggle <id>}"
   exit 0
   ;;
-"") ;;
+"") window="" ;;
 *)
-  error "usage: scripts_menu.sh [status|picklist [collapsed]|toggle <id>]"
+  error "usage: scripts_menu.sh [launch|menu <window>|pick-window|status|picklist [backlight] [cast]|toggle <id>]"
   exit 1
   ;;
 esac
 
-command -v tv >/dev/null || {
-  error "television (tv) not found"
-  exit 1
-}
-SCRIPT="${BASH_SOURCE[0]}"
-backlight=expanded
+group=""
+actions=()
 while true; do
-  pick=$(tv --source-command "\"$SCRIPT\" picklist $backlight" --source-display '{split:|:1}' --source-output '{split:|:0}' --no-sort --no-preview --no-remote --input-prompt "Scripts (Esc=close) > ") || exit 0
+  draw_menu
+  IFS= read -rsn1 key || exit 0
+  key=${key,,}
+  if [[ $key == [pfbs] && -n ${disabled[$key]:-} ]]; then
+    group=""
+    continue
+  fi
+  case "$key" in
+  $'\e')
+    [[ -n $group ]] || exit 0
+    group=""
+    continue
+    ;;
+  p | f)
+    toggle "${DAEMONS[$key]}" || warn "Could not toggle ${DAEMONS[$key]}"
+    group=""
+    continue
+    ;;
+  b)
+    group=backlight
+    actions=("${BACKLIGHT_ACTIONS[@]}")
+    continue
+    ;;
+  s)
+    group=cast
+    actions=("${CAST_ACTIONS[@]}")
+    continue
+    ;;
+  [1-9])
+    [[ -n $group && $key -le ${#actions[@]} ]] || continue
+    pick=${actions[key - 1]}
+    group=""
+    ;;
+  *) continue ;;
+  esac
   case "$pick" in
-    "") exit 0 ;;
-    backlight)
-      if [ "$backlight" = expanded ]; then backlight=collapsed; else backlight=expanded; fi
-      ;;
-    *)
-      # Keep the panel open if an action or daemon command fails.
-      for a in "${BACKLIGHT_ACTIONS[@]}"; do if [ "$pick" = "$a" ]; then "run_$a" || true; fi; done
-      for d in "${DAEMONS[@]}"; do if [ "$pick" = "$d" ]; then toggle "$d" || true; fi; done
-      ;;
+  cast_window)
+    [ -n "$window" ] || {
+      notify-send "Niri" "No focused window"
+      exit 1
+    }
+    exec niri msg action set-dynamic-cast-window --id "$window"
+    ;;
+  # Let Ghostty close so the menu doesn't cover the window being picked.
+  cast_pick) exec niri msg action spawn -- "$SCRIPT_DIR/scripts_menu.sh" pick-window ;;
+  cast_monitor) exec niri msg action set-dynamic-cast-monitor ;;
+  cast_clear) exec niri msg action clear-dynamic-cast-target ;;
+  cast_stop)
+    sessions=$(niri msg -j casts | jq -r '[.[] | select(.kind == "PipeWire" and .is_dynamic_target) | .session_id] | unique[]')
+    if [ -z "$sessions" ]; then
+      notify-send "Niri" "No dynamic screencast"
+      exit 0
+    fi
+    while read -r session; do
+      niri msg action stop-cast --session-id "$session"
+    done <<<"$sessions"
+    exit 0
+    ;;
+  lightstrip_*) "run_$pick" || warn "Backlight action failed" ;;
   esac
 done
