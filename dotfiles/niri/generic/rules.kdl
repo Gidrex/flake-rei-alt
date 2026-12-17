@@ -155,6 +155,7 @@ window-rule {
 window-rule {
     match app-id="goofcord"
     match app-id="equibop"
+    match app-id=r#"(?i)discord"#
     match app-id=r#".*telegram.*"#
     match app-id=r#".*ayugram.*"#
     open-on-workspace "5"

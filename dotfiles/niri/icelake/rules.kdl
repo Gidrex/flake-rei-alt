@@ -13,6 +13,7 @@ window-rule {
 window-rule {
     match app-id="goofcord"
     match app-id="equibop"
+    match app-id=r#"(?i)discord"#
     match app-id=r#"(?i)steam"#
     match app-id="clash-verge"
     match app-id="^mpv(-video)?$"
