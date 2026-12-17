@@ -282,7 +282,8 @@ run_action() {
   phone_audio | float_sticky) toggle "$1" ;;
   udiskie_mount) udiskie-mount -a ;;
   udiskie_umount) udiskie-umount -a ;;
-  cast_window | cast_pick)
+  cast_pick) niri msg action spawn -- "$SCRIPT_DIR/scripts_menu.sh" pick-window ;;
+  cast_window)
     [ -n "$window" ] || {
       error "No focused window"
       return 1
@@ -340,16 +341,12 @@ launch)
   fi
   open_menu "$window"
   ;;
-menu)
-  window=${2:-}
-  if [[ ${3:-} == cast_pick ]]; then
-    show_output "Niri screencast" cast_pick
-  fi
-  ;;
+menu) window=${2:-} ;;
 pick-window)
   window=$(niri msg -j pick-window | jq -r '.id // empty')
   [ -n "$window" ] || exit 0
-  open_menu "$window" cast_pick
+  run_action cast_window
+  exit 0
   ;;
 status)
   for key in p f; do
@@ -425,13 +422,13 @@ while true; do
   [1-9])
     [[ -n $group && $key -le ${#actions[@]} ]] || continue
     pick=${actions[key - 1]}
+    if [[ $group == cast ]]; then
+      run_action "$pick"
+      exit 0
+    fi
     group=""
     ;;
   *) continue ;;
   esac
-  # Close the menu while the user picks a window, then reopen it for the result.
-  if [[ $pick == cast_pick ]]; then
-    exec niri msg action spawn -- "$SCRIPT_DIR/scripts_menu.sh" pick-window
-  fi
   show_output "$category" "$pick"
 done
