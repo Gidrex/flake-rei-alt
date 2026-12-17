@@ -69,16 +69,24 @@ nvim-smoke:
 
 # Home Manager
 
-# Save the current Noctalia GUI settings. Apply with just hm after review.
+# Save shared Noctalia settings and only this machine's display profile.
 noctalia-save:
     #!/usr/bin/env -S bash -euo pipefail
-    target=dotfiles/noctalia/config.toml
-    tmp=$(mktemp "$target.XXXXXX.toml")
-    trap 'rm -f -- "$tmp"' EXIT
-    noctalia config export merged --credentials omit | sed -f dotfiles/noctalia/migrate-preview.sed >"$tmp"
-    test -s "$tmp"
+    case "${FLAKE_MACHINE:-}" in
+    icelake | tigerlake) ;;
+    *)
+      echo "Set FLAKE_MACHINE=icelake|tigerlake" >&2
+      exit 1
+      ;;
+    esac
+    base=dotfiles/noctalia
+    tmp=$(mktemp -d "$base/.save.XXXXXX")
+    trap 'rm -f -- "$tmp"/*.toml; rmdir "$tmp"' EXIT
+    noctalia config export merged --credentials omit | sed -f "$base/migrate-preview.sed" |
+      awk -v shared="$tmp/config.toml" -v profile="$tmp/$FLAKE_MACHINE.toml" -f "$base/split.awk"
+    test -s "$tmp/config.toml" && test -s "$tmp/$FLAKE_MACHINE.toml" || exit 1
     noctalia config validate "$tmp"
-    mv -- "$tmp" "$target"
+    mv -- "$tmp"/*.toml "$base/"
 
 # Apply Home Manager (new generation, backup previous).
 # Requires FLAKE_MACHINE=icelake|tigerlake; extra arguments are passed through.

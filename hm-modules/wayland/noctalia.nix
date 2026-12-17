@@ -1,16 +1,22 @@
 {
   config,
+  lib,
+  machineName,
   pkgs,
   ...
 }:
 let
   noctalia = "/usr/bin/noctalia";
+  readSettings = path: builtins.fromTOML (builtins.readFile path);
 in
 {
   programs.noctalia = {
     enable = true;
     package = null;
-    settings = ../../dotfiles/noctalia/config.toml;
+    settings = lib.recursiveUpdate (readSettings ../../dotfiles/noctalia/config.toml) (
+      readSettings ../../dotfiles/noctalia/${machineName}.toml
+    );
+    customPalettes.Graphite = ../../assets/noctalia/palettes/Graphite.json;
   };
 
   xdg.dataFile."noctalia/plugins/niri-workspace-preview".source = ../../dotfiles/noctalia/niri-workspace-preview;
@@ -38,9 +44,16 @@ in
   xdg.configFile."noctalia/config.toml".onChange = ''
     overrides="${config.xdg.stateHome}/noctalia/settings.toml"
     if [[ -f "$overrides" ]]; then
-      if ${noctalia} config export merged --credentials keep |
-        ${pkgs.gnused}/bin/sed -f ${../../dotfiles/noctalia/migrate-preview.sed} |
-        ${pkgs.diffutils}/bin/cmp -s - "${config.xdg.configHome}/noctalia/config.toml"; then
+      # Compare two Noctalia exports so TOML formatting and key order don't matter.
+      if (
+        set -eo pipefail
+        scratch=$(mktemp -d) || exit 1
+        trap 'rm -rf -- "$scratch"' EXIT
+        XDG_STATE_HOME="$scratch" ${noctalia} config export merged --credentials keep >"$scratch/base" || exit 1
+        ${noctalia} config export merged --credentials keep |
+          ${pkgs.gnused}/bin/sed -f ${../../dotfiles/noctalia/migrate-preview.sed} |
+          ${pkgs.diffutils}/bin/cmp -s - "$scratch/base"
+      ); then
         run mv --backup=numbered -- "$overrides" "$overrides.backup"
       else
         if grep -q '"teagar/niri-workspace-preview[":]' "$overrides"; then
