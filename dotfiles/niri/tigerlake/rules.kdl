@@ -62,6 +62,11 @@ window-rule {
 }
 
 window-rule {
+    match app-id="glyphclientapp.exe"
+    open-floating false
+}
+
+window-rule {
     open-on-workspace "mini"
     match app-id="foot-mini"
     match app-id="kitty-mini"
