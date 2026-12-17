@@ -18,6 +18,11 @@
     nixvim.url = "github:nix-community/nixvim";
     nixvim.inputs.nixpkgs.follows = "nixpkgs";
 
+    niri-autoselect = {
+      url = "tarball+https://codeberg.org/debugloop/niri-autoselect-portal/archive/3f76d286041a.tar.gz";
+      flake = false;
+    };
+
     # Yazi plugins
     open-with-cmd.url = "github:Ape/open-with-cmd.yazi";
     open-with-cmd.flake = false;

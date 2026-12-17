@@ -54,6 +54,17 @@ window-rule {
     }
 }
 
+// Override borderless apps while their window is being shared.
+window-rule {
+    match is-window-cast-target=true
+    border {
+        on
+        width 1
+        active-gradient from="#f5c2e7" to="#f38ba8" angle=45
+        inactive-gradient from="#f5c2e7" to="#f38ba8" angle=45
+    }
+}
+
 // blobdrop via `drag` (yazi `e d`): empty app-id, so match the title; opens tiled fullscreen-size otherwise.
 // Following workspaces is done by the `drag` wrapper (hm-modules/core/drag.sh).
 window-rule {
@@ -69,6 +80,15 @@ window-rule {
     match title="Glow Preview"
     open-floating true
     default-window-height { proportion 1.0; }
+}
+
+window-rule {
+    match app-id="^portal-yazi$"
+    open-floating true
+    open-focused true
+    default-column-width { proportion 0.8; }
+    default-window-height { proportion 0.8; }
+    block-out-from "screencast"
 }
 
 // Notes: foot --title notes opens as a floating window on the current

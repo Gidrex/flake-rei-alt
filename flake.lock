@@ -57,6 +57,20 @@
         "type": "github"
       }
     },
+    "niri-autoselect": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1791442942,
+        "narHash": "sha256-KP9NEPojdjV1XwGatplmPHOuUuv1+8cBCgqkaZ+yB4c=",
+        "rev": "3f76d286041aa25b14feb29b5a5570c0e8b40594",
+        "type": "tarball",
+        "url": "https://codeberg.org/api/v1/repos/debugloop/niri-autoselect-portal/archive/3f76d286041aa25b14feb29b5a5570c0e8b40594.tar.gz"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://codeberg.org/debugloop/niri-autoselect-portal/archive/3f76d286041a.tar.gz"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1796087880,
@@ -115,6 +129,7 @@
       "inputs": {
         "close-and-restore-tab": "close-and-restore-tab",
         "home-manager": "home-manager",
+        "niri-autoselect": "niri-autoselect",
         "nixpkgs": "nixpkgs",
         "nixvim": "nixvim",
         "open-with-cmd": "open-with-cmd",

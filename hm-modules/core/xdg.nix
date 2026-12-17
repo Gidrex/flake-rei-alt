@@ -3,6 +3,7 @@
 # MimeType of its own, so kitty-open.desktop would win inode/directory by cache order).
 {
   pkgs,
+  inputs,
   lib,
   config,
   ...
@@ -10,11 +11,103 @@
 let
   inherit (lib) mkIf;
   generated = config.xdg.configFile."mimeapps.list".source;
+  # Reuse the upstream package without bringing in its development flake inputs.
+  upstream = (import (inputs.niri-autoselect + "/flake.nix")).outputs {
+    self = inputs.niri-autoselect;
+    inherit (inputs) nixpkgs;
+  };
+  cast = upstream.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  chooser = pkgs.xdg-desktop-portal-termfilechooser;
+  portal = pkgs.xdg-desktop-portal;
+  backends = {
+    gnome = pkgs.xdg-desktop-portal-gnome;
+    gtk = pkgs.xdg-desktop-portal-gtk;
+    termfilechooser = chooser;
+  };
+  # On generic Linux the user bus and systemd may only search host directories.
+  units = {
+    xdg-desktop-portal = portal;
+    xdg-document-portal = portal;
+    xdg-permission-store = portal;
+  }
+  // lib.mapAttrs' (name: lib.nameValuePair "xdg-desktop-portal-${name}") backends;
+  services = {
+    "org.freedesktop.portal.Desktop" = portal;
+    "org.freedesktop.portal.Documents" = portal;
+    "org.freedesktop.impl.portal.PermissionStore" = portal;
+  }
+  // lib.mapAttrs' (name: lib.nameValuePair "org.freedesktop.impl.portal.desktop.${name}") (
+    backends // { niri-autoselect = cast; }
+  );
 in
 {
-  # Don't symlink the read-only store file; merge it into the real ones instead.
-  xdg.configFile."mimeapps.list".enable = false;
-  xdg.dataFile."applications/mimeapps.list".enable = false;
+  xdg.portal = {
+    enable = true;
+    extraPortals = lib.attrValues backends ++ [
+      cast
+      pkgs.gnome-keyring
+    ];
+    config.niri = {
+      default = [
+        "gnome"
+        "gtk"
+      ];
+      "org.freedesktop.impl.portal.Access" = "gtk";
+      "org.freedesktop.impl.portal.Notification" = "gtk";
+      "org.freedesktop.impl.portal.Secret" = "gnome-keyring";
+      "org.freedesktop.impl.portal.ScreenCast" = "niri-autoselect";
+      "org.freedesktop.impl.portal.FileChooser" = "termfilechooser";
+    };
+  };
+
+  xdg.dataFile =
+    lib.mapAttrs' (
+      name: pkg:
+      lib.nameValuePair "dbus-1/services/${name}.service" {
+        source = "${pkg}/share/dbus-1/services/${name}.service";
+      }
+    ) services
+    // {
+      "applications/mimeapps.list".enable = false;
+    };
+
+  xdg.configFile =
+    lib.mapAttrs' (
+      name: pkg:
+      lib.nameValuePair "systemd/user/${name}.service" {
+        source = "${pkg}/share/systemd/user/${name}.service";
+      }
+    ) units
+    // {
+      "mimeapps.list".enable = false;
+      # CachyOS gamescope can leave an empty portal directory in the user manager.
+      "systemd/user/xdg-desktop-portal.service.d/unset-portal-dir.conf".text = ''
+        [Service]
+        UnsetEnvironment=XDG_DESKTOP_PORTAL_DIR
+      '';
+      "xdg-desktop-portal-termfilechooser/config".text = ''
+        [filechooser]
+        cmd=${chooser}/share/xdg-desktop-portal-termfilechooser/yazi-wrapper.sh
+        env=TERMCMD=${lib.getExe config.programs.foot.package} --app-id=portal-yazi
+        default_dir=$HOME
+        open_mode=suggested
+        save_mode=suggested
+      '';
+    };
+
+  systemd.user.services.niri-autoselect-portal = {
+    Unit = {
+      Description = "Niri dynamic cast target";
+      PartOf = [ "graphical-session.target" ];
+      After = [ "graphical-session.target" ];
+    };
+    Service = {
+      Type = "dbus";
+      BusName = "org.freedesktop.impl.portal.desktop.niri-autoselect";
+      ExecStart = lib.getExe cast;
+      Restart = "on-failure";
+    };
+  };
 
   home.activation.mergeMimeapps = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
     for f in ${config.xdg.configHome}/mimeapps.list ${config.xdg.dataHome}/applications/mimeapps.list; do
@@ -86,14 +179,6 @@ in
         "application/x-extension-xht" = "glide-browser-bin.desktop";
       };
     };
-
-    # CachyOS start-gamescope-session (Steam game mode) runs `systemctl --user set-environment XDG_DESKTOP_PORTAL_DIR=""`
-    # and only Plasma resets it; after switching to niri x-d-p loads no backends, so FileChooser is missing and
-    # SDL apps (Tauon) fail with "Could not run zenity". Fixed at the unit, so it holds whatever started the portal.
-    configFile."systemd/user/xdg-desktop-portal.service.d/unset-portal-dir.conf".text = ''
-      [Service]
-      UnsetEnvironment=XDG_DESKTOP_PORTAL_DIR
-    '';
 
     desktopEntries.foot-open-folder = mkIf config.programs.foot.enable {
       name = "Foot (open folder)";
