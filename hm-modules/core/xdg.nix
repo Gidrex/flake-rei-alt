@@ -11,6 +11,26 @@
 let
   inherit (lib) mkIf;
   generated = config.xdg.configFile."mimeapps.list".source;
+  textEditorEnabled = config.programs.ghostty.enable && config.programs.nixvim.enable;
+  # Home Manager expands text/* from shared-mime-info. The explicit HTML rule below wins.
+  textApplications = lib.genAttrs [
+    "text/*"
+    "application/json*"
+    "application/schema+json"
+    "application/sql"
+    "application/toml"
+    "application/typescript"
+    "application/vnd.dart"
+    "application/x-fishscript"
+    "application/x-perl"
+    "application/x-php"
+    "application/x-ruby"
+    "application/x-shellscript"
+    "application/x-zerosize"
+    "application/xml"
+    "application/yaml"
+    "inode/x-empty"
+  ] (_: mkIf textEditorEnabled "ghostty-nvim.desktop");
   # Reuse the upstream package without bringing in its development flake inputs.
   upstream = (import (inputs.niri-autoselect + "/flake.nix")).outputs {
     self = inputs.niri-autoselect;
@@ -122,7 +142,7 @@ in
     mimeApps = {
       enable = true;
 
-      defaultApplications = {
+      defaultApplications = textApplications // {
         "inode/directory" = mkIf config.programs.foot.enable "foot-open-folder.desktop";
 
         "x-scheme-handler/tg" = "org.telegram.desktop.desktop";
@@ -156,7 +176,7 @@ in
         "application/pdf" = "org.kde.okular.desktop";
       };
 
-      associations.added = {
+      associations.added = textApplications // {
         "x-scheme-handler/tg" = [
           "org.telegram.desktop.desktop"
           "userapp-AyuGram Desktop-95JMU3.desktop"
@@ -178,6 +198,13 @@ in
         "application/x-extension-xhtml" = "glide-browser-bin.desktop";
         "application/x-extension-xht" = "glide-browser-bin.desktop";
       };
+    };
+
+    desktopEntries.ghostty-nvim = mkIf textEditorEnabled {
+      name = "Neovim (Ghostty)";
+      exec = "${lib.getExe config.programs.ghostty.package} -e ${config.programs.nixvim.build.package}/bin/nvim -- %F";
+      icon = "nvim";
+      noDisplay = true;
     };
 
     desktopEntries.foot-open-folder = mkIf config.programs.foot.enable {
