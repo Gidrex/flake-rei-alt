@@ -39,6 +39,14 @@ window-rule {
 }
 
 window-rule {
+    match app-id=r#"^org\.gnome\."#
+    opacity 0.98
+    open-floating false
+    default-window-height { proportion 0.5; }
+    default-column-width { proportion 0.25; }
+}
+
+window-rule {
     open-on-output "DP-2"
     match app-id="Tabletop Simulator.x86_64"
     // Proton Wine-Wayland sets the exe name as app-id, not steam_app_*
