@@ -9,6 +9,24 @@ window-rule {
     }
 }
 
+// Arbor uses layer-shell. The window rule covers its SDL fallback and nmcli prompt.
+layer-rule {
+    match namespace="^a3-launcher$"
+    geometry-corner-radius 12
+    background-effect {
+        blur true
+    }
+}
+
+window-rule {
+    match app-id=r#"^io\.arbor\.(Launcher|Network)$"#
+    open-floating true
+    open-focused true
+    default-column-width { fixed 720; }
+    default-window-height { fixed 440; }
+    block-out-from "screencast"
+}
+
 // Steam and Chromium never steal focus
 window-rule {
     match app-id=r#"(?i)steam"#

@@ -1,7 +1,7 @@
 binds {
     Mod+N { spawn "ghostty" "-e" "chora" "open" "note"; }
     Mod+Shift+N { spawn "ghostty" "--title=notes" "-e" "chora" "open" "note"; }
-    Mod+D { spawn-sh "noctalia msg panel-toggle launcher"; }
+    Mod+D repeat=false { spawn-sh "exec \"$HOME/Projects/a3/bin/arbor\" --gui"; }
     Mod+P { spawn-sh "noctalia msg panel-toggle session"; }
     Mod+Shift+D { spawn-sh "noctalia msg session lock"; }
     Mod+I { spawn-sh "noctalia msg panel-toggle control-center"; }
