@@ -4,13 +4,29 @@
 {
   config,
   lib,
+  machineName,
   pkgs,
   ...
 }:
 let
   sharedSkills = import ../../../agents/skills.nix { inherit pkgs; };
   sharedContext = import ../../../agents/context.nix { inherit pkgs; };
-  sharedMcp = import ../../../agents/mcp-json.nix { inherit config lib pkgs; };
+  # REA and Ghidra are installed locally on tigerlake, for Pi only.
+  hasRea = machineName == "tigerlake";
+  reaHome = "${config.home.homeDirectory}/.local/share/rea";
+  piMcp = import ../../../agents/mcp-json.nix {
+    inherit config lib pkgs;
+    extraServers = lib.optionalAttrs hasRea {
+      rea = {
+        command = "${reaHome}/node_modules/.bin/rea";
+        args = [ "mcp" ];
+        env = {
+          GHIDRA_INSTALL_DIR = "${reaHome}/ghidra_12.1.4_PUBLIC";
+          JAVA_HOME = pkgs.jdk21_headless.home;
+        };
+      };
+    };
+  };
 in
 {
   programs.pi-coding-agent = {
@@ -79,6 +95,8 @@ in
     };
   };
 
-  # Pi reads ~/.pi/agent/mcp.json.
-  home.file.".pi/agent/mcp.json".source = sharedMcp;
+  home.file.".pi/agent/mcp.json".source = piMcp;
+  home.file.".pi/agent/skills/reverse-engineer-anything" = lib.mkIf hasRea {
+    source = config.lib.file.mkOutOfStoreSymlink "${reaHome}/node_modules/rea-agents/skills/reverse-engineer-anything";
+  };
 }
