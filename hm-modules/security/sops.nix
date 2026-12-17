@@ -2,12 +2,12 @@
 let
   # Moved to sops/api.yaml; defaultSopsFile stays secrets.yaml
   apiSecrets = [
+    "agentrouter_api_key"
     "opencode_api_key"
     "openrouter_api_key"
     "deepseek_api_key"
     "sobes_api_token"
     "vercel_gateway_api_key"
-    "searx_secret_key"
     "telegram_api_id"
     "telegram_api_hash"
     "telegram_session_string"
