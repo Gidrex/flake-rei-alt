@@ -127,23 +127,11 @@ in
 {
   xdg.configFile."systemd/user.conf.d/60-oom-protection.conf".source = ../../dotfiles/systemd/user-oom-defaults.conf;
 
-  xdg.configFile."noctalia/60-systemd-launch.toml".source = ../../dotfiles/systemd/noctalia-systemd-launch.toml;
-
-  systemd.user.services.noctalia = {
-    Unit = {
-      Description = "Noctalia desktop shell";
-      PartOf = [ "graphical-session.target" ];
-      After = [ "graphical-session.target" ];
-    };
-    Service = {
-      ExecStart = "/usr/bin/noctalia";
-      Restart = "on-failure";
-      RestartSec = "2s";
-      OOMPolicy = "continue";
-      OOMScoreAdjust = -1000;
-      ManagedOOMPreference = "omit";
-    };
-    Install.WantedBy = [ "graphical-session.target" ];
+  systemd.user.services.noctalia.Service = {
+    RestartSec = "2s";
+    OOMPolicy = "continue";
+    OOMScoreAdjust = -1000;
+    ManagedOOMPreference = "omit";
   };
 
   # Prefer these entries to the distro launchers in XDG_DATA_DIRS.

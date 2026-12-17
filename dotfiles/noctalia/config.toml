@@ -1,0 +1,139 @@
+[bar]
+order = [ "default" ]
+
+    [bar.default]
+    background_opacity = 0.29999999329447746
+    center = [ "keyboard_layout", "spacer_2", "preview", "spacer_3", "clock" ]
+    end = [ "volume", "tray" ]
+    margin_ends = 0
+    padding = 16
+    radius_top_left = 0
+    radius_top_right = 0
+    start = [ "battery", "spacer_5", "workspaces", "spacer_2", "group:g1" ]
+    thickness = 18
+
+        [[bar.default.capsule_group]]
+        accordion = false
+        accordion_direction = "end"
+        border_width = 1.0
+        enabled = true
+        fill = "surface_container"
+        id = "g1"
+        members = [ "network_rx", "network_tx" ]
+        opacity = 1.0
+        padding = 6.0
+
+[desktop_widgets]
+enabled = false
+
+[lockscreen_widgets]
+enabled = false
+schema_version = 2
+widget_order = [ "lockscreen-login-box@eDP-1" ]
+
+    [lockscreen_widgets.grid]
+    cell_size = 16
+    major_interval = 4
+    visible = true
+
+    [lockscreen_widgets.widget."lockscreen-login-box@eDP-1"]
+    box_height = 196.0
+    box_width = 810.0
+    cx = 720.0
+    cy = 778.0
+    output = "eDP-1"
+    placement_height = 960.0
+    placement_width = 1440.0
+    rotation = 0.0
+    type = "login_box"
+
+        [lockscreen_widgets.widget."lockscreen-login-box@eDP-1".settings]
+        background_color = "surface_container"
+        background_opacity = 0.88
+        background_radius = 12.0
+        center_password_text = false
+        input_opacity = 1.0
+        input_radius = 6.0
+        layout = "regular"
+        show_caps_lock = true
+        show_keyboard_layout = true
+        show_login_button = true
+        show_media = true
+        show_session_buttons = true
+        show_unlock_hint = true
+        show_weather = true
+
+[osd.kinds]
+keyboard_layout = false
+
+[plugins]
+enabled = [ "gidrex/niri-workspace-preview" ]
+
+[shell]
+font_family = "GeistMono NFM"
+launch_apps_as_systemd_services = true
+niri_overview_type_to_launch_enabled = true
+
+    [shell.panel]
+    transparency_mode = "glass"
+
+[theme]
+community_palette = "Catppuccin Mocha Lavender"
+mode = "dark"
+source = "wallpaper"
+wallpaper_scheme = "m3-monochrome"
+
+[wallpaper]
+directory = "/home/gidrex/flake-rei/assets/wallpapers/"
+directory_light = "/home/gidrex/Pictures/wallpapers"
+
+    [wallpaper.default]
+    path = "/home/gidrex/flake-rei/assets/wallpapers/pure-dark/wallhaven-yjkd1k.png"
+
+    [wallpaper.last]
+    path = "/home/gidrex/flake-rei/assets/wallpapers/pure-dark/wallhaven-yjkd1k.png"
+
+    [wallpaper.monitors.eDP-1]
+    path = "/home/gidrex/flake-rei/assets/wallpapers/pure-dark/wallhaven-yjkd1k.png"
+
+[widget.battery]
+display_mode = "graphic"
+
+[widget.keyboard_layout]
+interactive = false
+show_glyph = false
+
+[widget.network]
+show_label = false
+vpn_status = "hidden"
+
+[widget.network_rx]
+visualization = "none"
+
+[widget.network_tx]
+visualization = "none"
+
+[widget.preview]
+anchor = true
+enable_scroll = false
+interactive = false
+max_output_length = 320
+output_gap = 0
+output_scope = "current"
+type = "gidrex/niri-workspace-preview:preview"
+window_gap = 0
+
+[widget.spacer_2]
+type = "spacer"
+
+[widget.spacer_3]
+type = "spacer"
+
+[widget.spacer_5]
+type = "spacer"
+
+[widget.workspaces]
+anchor = true
+focused_color = "#C5C4E3"
+hide_when_empty = true
+occupied_color = "#3C3636"

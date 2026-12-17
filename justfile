@@ -69,6 +69,17 @@ nvim-smoke:
 
 # Home Manager
 
+# Save the current Noctalia GUI settings. Apply with just hm after review.
+noctalia-save:
+    #!/usr/bin/env -S bash -euo pipefail
+    target=dotfiles/noctalia/config.toml
+    tmp=$(mktemp "$target.XXXXXX.toml")
+    trap 'rm -f -- "$tmp"' EXIT
+    noctalia config export merged --credentials omit | sed -f dotfiles/noctalia/migrate-preview.sed >"$tmp"
+    test -s "$tmp"
+    noctalia config validate "$tmp"
+    mv -- "$tmp" "$target"
+
 # Apply Home Manager (new generation, backup previous).
 # Requires FLAKE_MACHINE=icelake|tigerlake; extra arguments are passed through.
 hm *args:
