@@ -31,6 +31,7 @@
       tldr
       ueberzugpp
       unrar
+      transmission_4
 
       # terminal UX
       glow
