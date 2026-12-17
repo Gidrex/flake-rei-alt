@@ -3,6 +3,9 @@
 # Add a daemon: shortcut in DAEMONS + label_/is_on_/start_/stop_ functions (copy phone_audio).
 # Add a backlight action (one-shot): 1 entry in BACKLIGHT_ACTIONS + label_/run_ functions.
 set -euo pipefail
+started_us=${SCRIPTS_MENU_START_US:-${EPOCHREALTIME//[.,]/}}
+unset SCRIPTS_MENU_START_US
+elapsed_ms=""
 SCRIPT_DIR=$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")
 . "$SCRIPT_DIR/lib/log.sh"
 
@@ -12,6 +15,7 @@ PIDFILE="$RUNTIME/scrcpy-audio.pid"
 declare -A DAEMONS=([p]=phone_audio [f]=float_sticky)
 BACKLIGHT_ACTIONS=(lightstrip_static lightstrip_wallpaper lightstrip_off)
 CAST_ACTIONS=(cast_window cast_pick cast_monitor cast_clear cast_stop)
+UDISKIE_ACTIONS=(udiskie_mount udiskie_umount)
 
 declare -A disabled=()
 check_module() {
@@ -29,6 +33,10 @@ check_module p "Phone audio" scrcpy adb setsid pgrep pkill notify-send
 check_module f "Float sticky" niri-float-sticky setsid pgrep pkill notify-send
 check_module b "Monitor backlight" light-strip noctalia /usr/bin/python3 notify-send
 check_module s "Niri screencast" niri jq notify-send
+check_module u "udiskie" udiskie-mount udiskie-umount
+
+label_udiskie_mount() { echo "mount -a"; }
+label_udiskie_umount() { echo "umount -a"; }
 
 label_cast_window() { echo "Share current window"; }
 label_cast_pick() { echo "Pick window with mouse"; }
@@ -43,7 +51,7 @@ start_phone_audio() {
     notify-send "Phone audio" "scrcpy not found"
     return 1
   }
-  adb devices 2>/dev/null | grep -q $'\tdevice$' || {
+  adb devices | grep -q $'\tdevice$' || {
     notify-send "Phone audio" "no adb device"
     return 1
   }
@@ -113,13 +121,18 @@ run_lightstrip_static() {
 
 label_lightstrip_off() { echo "Turn off"; }
 run_lightstrip_off() {
-  light-strip off && notify-send "light-strip" "OFF" || notify-send "light-strip" "failed"
+  if light-strip off; then
+    notify-send "light-strip" "OFF"
+  else
+    notify-send "light-strip" "failed"
+    return 1
+  fi
 }
 
 label_lightstrip_wallpaper() { echo "Paint LEDs from wallpaper (DP-2)"; }
 run_lightstrip_wallpaper() {
   local wall
-  wall=$(noctalia msg wallpaper-get DP-2 2>/dev/null) || {
+  wall=$(noctalia msg wallpaper-get DP-2) || {
     notify-send "light-strip" "wallpaper-get failed"
     return 1
   }
@@ -127,7 +140,12 @@ run_lightstrip_wallpaper() {
     notify-send "light-strip" "no wallpaper for DP-2"
     return 1
   }
-  light-strip wallpaper "$wall" && notify-send "light-strip" "painted: $(basename "$wall")" || notify-send "light-strip" "failed"
+  if light-strip wallpaper "$wall"; then
+    notify-send "light-strip" "painted: $(basename "$wall")"
+  else
+    notify-send "light-strip" "failed"
+    return 1
+  fi
 }
 
 status_line() { # $1 = id -> "● label [ON]" / "○ label [off]"
@@ -165,34 +183,62 @@ picklist() {
   if [[ -z ${disabled[s]:-} ]]; then
     group_rows s cast "Niri screencast" "${2:-}" "${CAST_ACTIONS[@]}"
   fi
+  if [[ -z ${disabled[u]:-} ]]; then
+    group_rows u udiskie "udiskie" "${3:-}" "${UDISKIE_ACTIONS[@]}"
+  fi
+}
+
+stop_timer() {
+  local now_us=${EPOCHREALTIME//[.,]/}
+  elapsed_ms=$(((now_us - started_us + 500) / 1000))
 }
 
 draw_disabled() {
-  ((${#disabled[@]})) || return 0
-  local height key
-  read -r height _ < <(stty size 2>/dev/null) || height=0
+  local height=$1 line=$2 column=$3 key
+  local -a modules=()
+  for key in p f b s u; do
+    [[ -n ${disabled[$key]:-} ]] && modules+=("${disabled[$key]}")
+  done
+  # Leave the timer its own row if the last module would overlap it.
+  if ((column <= ${#modules[-1]} + 5)); then
+    height=$((height - 1))
+  fi
   # Reserve the bottom rows without overwriting the menu in a short terminal.
-  if ((height - ${#disabled[@]} > $1)); then
+  if ((height - ${#disabled[@]} > line)); then
     printf '\033[%d;1H' "$((height - ${#disabled[@]}))"
   else
     printf '\n\n'
   fi
   printf '\033[35m  Disabled modules'
-  for key in p f b s; do
-    [[ -n ${disabled[$key]:-} ]] || continue
-    printf '\n    %s' "${disabled[$key]}"
-  done
+  printf '\n    %s' "${modules[@]}"
   printf '\033[0m'
+}
+
+draw_footer() {
+  local height width timer column
+  read -r height width < <(stty size 2>/dev/null) || {
+    height=0
+    width=0
+  }
+  [[ -n $elapsed_ms ]] || stop_timer
+  timer="$elapsed_ms ms"
+  column=$((width - ${#timer} + 1))
+  if (($# && ${#disabled[@]})); then
+    draw_disabled "$height" "$1" "$column"
+  fi
+  if ((column > 0)); then
+    printf '\0337\033[%d;%dH\033[90m%s\033[0m\0338' "$height" "$column" "$timer"
+  fi
 }
 
 draw_menu() {
   local id row section="" style rows line=4 indent shortcut label
   local hotkey=$'\033[1;32m' reset=$'\033[0m'
   rows=$(picklist)
-  printf '\033[H\033[2J\n  \033[1mScripts\033[0m\n\n'
+  printf '\033[H\033[2J\n  \033[1;35m✦  Scripts\033[0m\n\n'
   while IFS='|' read -r id row; do
     [[ -n $id ]] || continue
-    if [[ $id == backlight || $id == cast ]]; then
+    if [[ $id == backlight || $id == cast || $id == udiskie ]]; then
       if ((line > 4)); then
         printf '\n'
         ((line++))
@@ -220,27 +266,90 @@ draw_menu() {
   if [[ -n $group ]]; then
     printf '\n  %s1–%d%s  Select    %sEsc%s  Back' "$hotkey" "${#actions[@]}" "$reset" "$hotkey" "$reset"
     ((line += 2))
-  elif [[ -z $rows ]]; then
-    printf '\n  %sEsc%s  Close' "$hotkey" "$reset"
-    ((line += 2))
   fi
-  draw_disabled "$line"
+  draw_footer "$line"
+}
+
+open_menu() {
+  export SCRIPTS_MENU_START_US=$started_us
+  exec foot --app-id=dev.gidrex.Scripts --title=Scripts --override=pad=10x8 \
+    "$SCRIPT_DIR/scripts_menu.sh" menu "$@"
+}
+
+run_action() {
+  local sessions session
+  case "$1" in
+  phone_audio | float_sticky) toggle "$1" ;;
+  udiskie_mount) udiskie-mount -a ;;
+  udiskie_umount) udiskie-umount -a ;;
+  cast_window | cast_pick)
+    [ -n "$window" ] || {
+      error "No focused window"
+      return 1
+    }
+    niri msg action set-dynamic-cast-window --id "$window"
+    ;;
+  cast_monitor) niri msg action set-dynamic-cast-monitor ;;
+  cast_clear) niri msg action clear-dynamic-cast-target ;;
+  cast_stop)
+    sessions=$(niri msg -j casts | jq -r '[.[] | select(.kind == "PipeWire" and .is_dynamic_target) | .session_id] | unique[]') || return 1
+    if [ -z "$sessions" ]; then
+      echo "No dynamic screencast"
+      return 0
+    fi
+    while read -r session; do
+      niri msg action stop-cast --session-id "$session" || return 1
+    done <<<"$sessions"
+    ;;
+  lightstrip_*) "run_$1" ;;
+  esac
+}
+
+show_output() {
+  local category=$1 action=$2 label key rc=0
+  label=$(label_"$action")
+  [[ $category != udiskie ]] || label="udiskie-$label"
+  printf '\033[H\033[2J\n  \033[1;35m✦  Scripts\033[0m  ·  \033[1;36m%s\033[0m\n' "$category"
+  printf '  \033[1;32m❯\033[0m %s\n\n' "$label"
+  started_us=${EPOCHREALTIME//[.,]/}
+  run_action "$action" || rc=$?
+  stop_timer
+  printf '\n'
+  if ((rc)); then
+    error "  ✗  Exit $rc"
+  else
+    green "  ✓  Exit 0"
+  fi
+  printf '\n  \033[1;32mEnter\033[0m  Menu'
+  draw_footer
+  while IFS= read -rsn1 key; do
+    case "$key" in
+    '') return 0 ;;
+    $'\e') exit 0 ;;
+    esac
+  done
+  exit 0
 }
 
 case "${1:-}" in
 launch)
-  # Capture focus before Ghostty takes it.
+  # Capture focus before the menu takes it.
   window=""
   if [[ -z ${disabled[s]:-} ]]; then
     window=$(niri msg -j focused-window | jq -r '.id // empty')
   fi
-  exec ghostty --title=scripts -e "$SCRIPT_DIR/scripts_menu.sh" menu "$window"
+  open_menu "$window"
   ;;
-menu) window=${2:-} ;;
+menu)
+  window=${2:-}
+  if [[ ${3:-} == cast_pick ]]; then
+    show_output "Niri screencast" cast_pick
+  fi
+  ;;
 pick-window)
   window=$(niri msg -j pick-window | jq -r '.id // empty')
   [ -n "$window" ] || exit 0
-  exec niri msg action set-dynamic-cast-window --id "$window"
+  open_menu "$window" cast_pick
   ;;
 status)
   for key in p f; do
@@ -250,7 +359,7 @@ status)
   exit 0
   ;;
 picklist)
-  picklist "${2:-}" "${3:-}"
+  picklist "${2:-}" "${3:-}" "${4:-}"
   exit 0
   ;;
 toggle)
@@ -259,7 +368,7 @@ toggle)
   ;;
 "") window="" ;;
 *)
-  error "usage: scripts_menu.sh [launch|menu <window>|pick-window|status|picklist [backlight] [cast]|toggle <id>]"
+  error "usage: scripts_menu.sh [launch|menu <window>|pick-window|status|picklist [backlight] [cast] [udiskie]|toggle <id>]"
   exit 1
   ;;
 esac
@@ -267,10 +376,20 @@ esac
 group=""
 actions=()
 while true; do
-  draw_menu
-  IFS= read -rsn1 key || exit 0
+  # Foot starts at 80×24 before niri assigns the final window size.
+  trap 'redraw=1' WINCH
+  redraw=1
+  while true; do
+    if ((redraw)); then
+      redraw=0
+      draw_menu
+    fi
+    IFS= read -rsn1 -t 0.1 key && break
+    (($? > 128)) || exit 0
+  done
+  trap - WINCH
   key=${key,,}
-  if [[ $key == [pfbs] && -n ${disabled[$key]:-} ]]; then
+  if [[ $key == [pfbsu] && -n ${disabled[$key]:-} ]]; then
     group=""
     continue
   fi
@@ -281,18 +400,26 @@ while true; do
     continue
     ;;
   p | f)
-    toggle "${DAEMONS[$key]}" || warn "Could not toggle ${DAEMONS[$key]}"
+    show_output "Daemons" "${DAEMONS[$key]}"
     group=""
     continue
     ;;
   b)
+    category="Monitor backlight"
     group=backlight
     actions=("${BACKLIGHT_ACTIONS[@]}")
     continue
     ;;
   s)
+    category="Niri screencast"
     group=cast
     actions=("${CAST_ACTIONS[@]}")
+    continue
+    ;;
+  u)
+    category=udiskie
+    group=udiskie
+    actions=("${UDISKIE_ACTIONS[@]}")
     continue
     ;;
   [1-9])
@@ -302,29 +429,9 @@ while true; do
     ;;
   *) continue ;;
   esac
-  case "$pick" in
-  cast_window)
-    [ -n "$window" ] || {
-      notify-send "Niri" "No focused window"
-      exit 1
-    }
-    exec niri msg action set-dynamic-cast-window --id "$window"
-    ;;
-  # Let Ghostty close so the menu doesn't cover the window being picked.
-  cast_pick) exec niri msg action spawn -- "$SCRIPT_DIR/scripts_menu.sh" pick-window ;;
-  cast_monitor) exec niri msg action set-dynamic-cast-monitor ;;
-  cast_clear) exec niri msg action clear-dynamic-cast-target ;;
-  cast_stop)
-    sessions=$(niri msg -j casts | jq -r '[.[] | select(.kind == "PipeWire" and .is_dynamic_target) | .session_id] | unique[]')
-    if [ -z "$sessions" ]; then
-      notify-send "Niri" "No dynamic screencast"
-      exit 0
-    fi
-    while read -r session; do
-      niri msg action stop-cast --session-id "$session"
-    done <<<"$sessions"
-    exit 0
-    ;;
-  lightstrip_*) "run_$pick" || warn "Backlight action failed" ;;
-  esac
+  # Close the menu while the user picks a window, then reopen it for the result.
+  if [[ $pick == cast_pick ]]; then
+    exec niri msg action spawn -- "$SCRIPT_DIR/scripts_menu.sh" pick-window
+  fi
+  show_output "$category" "$pick"
 done
