@@ -31,7 +31,6 @@
     ./security/sops.nix
     ./security/rclone.nix
 
-    ./services/searxng.nix
     ./services/syncthing.nix
 
     ./wayland/foot.nix
