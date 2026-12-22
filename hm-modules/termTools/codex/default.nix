@@ -45,23 +45,32 @@ in
           SOBES_API_TOKEN = "exclude";
         };
       };
-      # Every shell call goes through rtk (`git x` -> `rtk git x`), subagents
-      # included, so nobody has to remember the rtk skill. Inline in config.toml
-      # rather than ~/.codex/hooks.json: that file is writable and holds herdr's
-      # runtime SessionStart hook.
-      hooks.PreToolUse = [
-        {
-          matcher = "Bash";
-          hooks = [
-            {
-              type = "command";
-              command = "${pkgs.rtk}/bin/rtk hook codex";
-            }
-          ];
-        }
-      ];
     };
   };
+
+  # Keep all user hooks in the writable JSON file that herdr updates at runtime.
+  home.activation.codexHooks = lib.hm.dag.entryAfter [ "writeBoundary" ] (
+    lib.hm.generators.mkImpureConfigMerger {
+      inherit pkgs;
+      format = "json";
+      empty = "{}";
+      path = "${config.home.homeDirectory}/.codex/hooks.json";
+      jqOperation = "$dynamic * $static";
+      staticSettings = (pkgs.formats.json { }).generate "codex-hooks.json" {
+        hooks.PreToolUse = [
+          {
+            matcher = "Bash";
+            hooks = [
+              {
+                type = "command";
+                command = "${pkgs.rtk}/bin/rtk hook codex";
+              }
+            ];
+          }
+        ];
+      };
+    }
+  );
 
   home.file = {
     ".codex/AGENTS.md".source = sharedContext;
