@@ -205,13 +205,16 @@ for (let position = 1; position <= 10; position++) {
 
 glide.styles.add(
 	`
+	#tabbrowser-tabs[orient="vertical"] :is(#tabs-newtab-button, #vertical-tabs-newtab-button) {
+		display: none !important;
+	}
 	#tabbrowser-tabs {
 		counter-reset: ordinary-tab;
 	}
 	.tabbrowser-tab:not([pinned], [hidden]) {
 		counter-increment: ordinary-tab;
 	}
-	#tabbrowser-tabs:is([expanded], [orient="horizontal"]) .tabbrowser-tab:not([pinned], [hidden]) .tab-content::before {
+	#tabbrowser-tabs .tabbrowser-tab:not([pinned], [hidden]) .tab-content::before {
 		content: counter(ordinary-tab);
 		margin-inline-end: 5px;
 		min-width: 1.4em;
@@ -222,6 +225,18 @@ glide.styles.add(
 		font-variant-numeric: tabular-nums;
 		border-radius: 4px;
 		background: color-mix(in srgb, currentColor 14%, transparent);
+	}
+	#tabbrowser-tabs[orient="vertical"]:not([expanded]) .tabbrowser-tab:not([pinned], [hidden]) .tab-content::before {
+		position: absolute;
+		inset-inline-start: calc(50% - 17px);
+		bottom: 0;
+		margin-inline-end: 0;
+		min-width: 1.2em;
+		font-size: 10px;
+		line-height: 1.2;
+		color: white;
+		background: rgb(0 0 0 / 75%);
+		pointer-events: none;
 	}
 	`,
 	{ id: "ordinary-tab-numbers", overwrite: true },
