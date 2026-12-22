@@ -192,6 +192,41 @@ glide.search_engines.add({
 
 // Keymaps
 
+// Number ordinary tabs in strip order, independently of the MRU launcher.
+for (let position = 1; position <= 10; position++) {
+	glide.keymaps.set(["normal", "insert", "visual"], `<A-${position % 10}>`, async () => {
+		const tabs = await glide.tabs.query({ currentWindow: true, pinned: false, hidden: false });
+		const id = tabs[position - 1]?.id;
+		if (id != null) {
+			await browser.tabs.update(id, { active: true });
+		}
+	});
+}
+
+glide.styles.add(
+	`
+	#tabbrowser-tabs {
+		counter-reset: ordinary-tab;
+	}
+	.tabbrowser-tab:not([pinned], [hidden]) {
+		counter-increment: ordinary-tab;
+	}
+	#tabbrowser-tabs:is([expanded], [orient="horizontal"]) .tabbrowser-tab:not([pinned], [hidden]) .tab-content::before {
+		content: counter(ordinary-tab);
+		margin-inline-end: 5px;
+		min-width: 1.4em;
+		line-height: 1.4;
+		text-align: center;
+		font-size: 11px;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+		border-radius: 4px;
+		background: color-mix(in srgb, currentColor 14%, transparent);
+	}
+	`,
+	{ id: "ordinary-tab-numbers", overwrite: true },
+);
+
 // One launcher row: two even columns inside a fixed-width centered block, name
 // cell (icon + ellipsis-clipped title) and URL cell keep stable edges
 // regardless of URL length.
