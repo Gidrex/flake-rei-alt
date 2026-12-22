@@ -105,6 +105,11 @@ window-rule {
 }
 
 window-rule {
+    match app-id="^feh$"
+    open-floating true
+}
+
+window-rule {
     match title="Glow Preview"
     open-floating true
     default-window-height { proportion 1.0; }
