@@ -19,4 +19,15 @@
     };
     Install.WantedBy = [ "niri.service" ];
   };
+
+  systemd.user.services.factorio = {
+    Unit.Description = "Factorio headless server";
+    Service = {
+      WorkingDirectory = "%S/factorio";
+      ExecStart = "%h/.local/share/Steam/steamapps/common/Factorio/bin/x64/factorio --config config.ini --mod-directory mods --server-settings server-settings.json --start-server-load-latest --port 34197";
+      KillSignal = "SIGINT";
+      TimeoutStopSec = "120s";
+      UMask = "0077";
+    };
+  };
 }
