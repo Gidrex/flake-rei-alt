@@ -7,7 +7,6 @@ xkb_keymap {
 		include "pc+inet(evdev)"
 		include "us"
 		include "ru:2"
-		include "group(alt_shift_toggle)"
 		include "capslock(backspace)"
 	};
 
