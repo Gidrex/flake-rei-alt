@@ -31,6 +31,32 @@ let
     "application/yaml"
     "inode/x-empty"
   ] (_: mkIf textEditorEnabled "ghostty-nvim.desktop");
+  imageApplications = lib.genAttrs [
+    "image/avif"
+    "image/bmp"
+    "image/gif"
+    "image/heic"
+    "image/heif"
+    "image/jpeg"
+    "image/jpg"
+    "image/jxl"
+    "image/png"
+    "image/qoi"
+    "image/svg+xml"
+    "image/svg+xml-compressed"
+    "image/tiff"
+    "image/vnd.microsoft.icon"
+    "image/webp"
+    "image/x-icon"
+    "image/x-portable-anymap"
+    "image/x-portable-bitmap"
+    "image/x-portable-graymap"
+    "image/x-portable-pixmap"
+    "image/x-tga"
+    "image/x-xbitmap"
+    "image/x-xpixmap"
+  ] (_: "feh.desktop");
+  commonApplications = textApplications // imageApplications;
   # Reuse the upstream package without bringing in its development flake inputs.
   upstream = (import (inputs.niri-autoselect + "/flake.nix")).outputs {
     self = inputs.niri-autoselect;
@@ -142,7 +168,7 @@ in
     mimeApps = {
       enable = true;
 
-      defaultApplications = textApplications // {
+      defaultApplications = commonApplications // {
         "inode/directory" = mkIf config.programs.foot.enable "foot-open-folder.desktop";
 
         "x-scheme-handler/tg" = "org.telegram.desktop.desktop";
@@ -167,16 +193,10 @@ in
         "application/xhtml+xml" = "glide-browser-bin.desktop";
         "application/x-extension-xhtml" = "glide-browser-bin.desktop";
         "application/x-extension-xht" = "glide-browser-bin.desktop";
-        "image/png" = "feh.desktop";
-        "image/jpeg" = "feh.desktop";
-        "image/jpg" = "feh.desktop";
-        "image/gif" = "feh.desktop";
-        "image/webp" = "feh.desktop";
-        "image/bmp" = "feh.desktop";
         "application/pdf" = "org.kde.okular.desktop";
       };
 
-      associations.added = textApplications // {
+      associations.added = commonApplications // {
         "x-scheme-handler/tg" = [
           "org.telegram.desktop.desktop"
           "userapp-AyuGram Desktop-95JMU3.desktop"
