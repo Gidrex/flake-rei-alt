@@ -276,6 +276,59 @@ open_menu() {
     "$SCRIPT_DIR/scripts_menu.sh" menu "$@"
 }
 
+# Discord opens a separate recording stream for each shared application.
+# Its microphone uses "Discord capture", not "game capture".
+discord_captures() {
+  pactl -f json list source-outputs | jq -r '
+    .[] | select(.properties["application.name"] == "discord_capture"
+                 and .properties["media.name"] == "game capture")
+    | [.index, .mute] | @tsv'
+}
+
+restore_cast_audio() {
+  local id muted
+  kill "$subscriber" 2>/dev/null || true
+  while read -r id muted; do
+    if [[ $muted == true && -n ${changed[$id]:-} ]]; then
+      pactl set-source-output-mute "$id" 0 || warn "Cannot restore Discord capture $id"
+    fi
+  done < <(discord_captures)
+}
+
+hide_cast_audio() {
+  local id muted event captures deadline
+  declare -gA changed=()
+  mkdir -p "$RUNTIME"
+  exec 9>"$RUNTIME/cast-audio.lock"
+  flock -n 9 || return 0
+  exec 8< <(LC_ALL=C exec pactl subscribe 9>&-)
+  subscriber=$!
+  trap restore_cast_audio EXIT
+
+  while niri msg -j casts | jq -e 'any(.[]; .kind == "PipeWire" and .is_dynamic_target and .target.Nothing != null)' >/dev/null; do
+    captures=$(discord_captures)
+    while read -r id muted; do
+      [[ $muted == false ]] || continue
+      if pactl set-source-output-mute "$id" 1; then
+        changed[$id]=1
+      else
+        notify-send -u critical "Discord" "Failed to mute capture $id"
+      fi
+    done <<<"$captures"
+    # Wake immediately for new streams, periodically check for resume or stop.
+    deadline=$((SECONDS + 1))
+    while ((SECONDS < deadline)); do
+      if IFS= read -r -t 0.5 -u 8 event; then
+        [[ $event != "Event 'new' on source-output "* ]] || break
+      elif (($? > 128)); then
+        break
+      else
+        return 1
+      fi
+    done
+  done
+}
+
 run_action() {
   local sessions session
   case "$1" in
@@ -291,7 +344,10 @@ run_action() {
     niri msg action set-dynamic-cast-window --id "$window"
     ;;
   cast_monitor) niri msg action set-dynamic-cast-monitor ;;
-  cast_clear) niri msg action clear-dynamic-cast-target ;;
+  cast_clear)
+    niri msg action clear-dynamic-cast-target || return 1
+    niri msg action spawn -- "$SCRIPT_DIR/scripts_menu.sh" hide-cast-audio
+    ;;
   cast_stop)
     sessions=$(niri msg -j casts | jq -r '[.[] | select(.kind == "PipeWire" and .is_dynamic_target) | .session_id] | unique[]') || return 1
     if [ -z "$sessions" ]; then
@@ -342,6 +398,12 @@ launch)
   open_menu "$window"
   ;;
 menu) window=${2:-} ;;
+hide-cast-audio)
+  set -E
+  trap 'notify-send -u critical "Discord" "Stream audio mute failed"' ERR
+  hide_cast_audio
+  exit 0
+  ;;
 pick-window)
   window=$(niri msg -j pick-window | jq -r '.id // empty')
   [ -n "$window" ] || exit 0
