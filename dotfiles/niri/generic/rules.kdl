@@ -18,13 +18,22 @@ layer-rule {
     }
 }
 
+layer-rule {
+  match namespace="^noctalia-"
+  // match namespace="a3-launcher"
+  exclude namespace="^noctalia-(wallpaper|backdrop|screen-corner)$"
+  match namespace="^notifications$"
+  match namespace="^noctalia-notification$"
+  block-out-from "screencast" kind="hide"
+}
+
 window-rule {
     match app-id=r#"^io\.arbor\.(Launcher|Network)$"#
     open-floating true
     open-focused true
     default-column-width { fixed 720; }
     default-window-height { fixed 440; }
-    block-out-from "screencast"
+    block-out-from "screencast" kind="hide"
 }
 
 // Steam and Chromium never steal focus
@@ -121,7 +130,7 @@ window-rule {
     open-focused true
     default-column-width { proportion 0.8; }
     default-window-height { proportion 0.8; }
-    block-out-from "screencast"
+    block-out-from "screencast" kind="hide"
 }
 
 // Notes: foot --title notes opens as a floating window on the current
@@ -134,7 +143,7 @@ window-rule {
     open-floating true
     default-column-width { proportion 0.6; }
     default-window-height { proportion 0.92; }
-    block-out-from "screencast"
+    block-out-from "screencast" kind="hide"
 }
 
 // 1.0 proportion
@@ -152,19 +161,12 @@ window-rule {
 
 // Hidden from screencast
 window-rule {
-    block-out-from "screencast"
+    block-out-from "screencast" kind="hide"
     match app-id=r#".*ayugram.*"#
     match app-id=r#".*telegram.*"#
     match title=r#"(?i)bitwarden"#
+    // match app-id=r#"(?i)discord"#
     match app-id="Logseq"
-}
-layer-rule {
-    block-out-from "screencast"
-    match namespace="^notifications$"
-}
-layer-rule {
-    block-out-from "screencast"
-    match namespace="^noctalia-notification$"
 }
 
 window-rule {
